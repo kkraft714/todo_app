@@ -12,7 +12,6 @@ import static server.NoteTestHelper.*;
 public class DBTestBase {
     static SessionFactory testSessionFactory;
     static User testUser;    // ToDo: Temporary placeholder
-    static final String defaultCategoryName = "NewCategory";
     static final Set<Category> testCategories = Set.of(Category.of("Category1"), Category.of("Category2"));
 
     @BeforeAll
