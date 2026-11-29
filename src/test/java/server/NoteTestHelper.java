@@ -1,5 +1,6 @@
 package server;
 
+import org.hibernate.SessionFactory;
 import server.categories.Category;
 import server.categories.MediaType;
 import server.database.HibernateUtil;
@@ -10,15 +11,26 @@ import server.note.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static server.note.Contact.*;
 
 public class NoteTestHelper extends HibernateUtil {
+    private static SessionFactory testSessionFactory;
     private static final Random rand = new Random();
 
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
+    public static void initializeTestSessionFactory() { testSessionFactory = getSessionFactory(true); }
+    // ToDo: Add null test for testSessionFactory?
+    public static void resetTestDB() { testSessionFactory.getSchemaManager().truncateMappedObjects(); }
+    public static void closeTestSessionFactory() { if (testSessionFactory != null) { testSessionFactory.close(); }}
+    public static void testDBConnection() {
+        trxMgr.runTransaction(testSession -> {
+            assertTrue(testSession.isOpen(), "Test session is open");
+            assertFalse(testSession.getProperties().isEmpty(), "Expected non-empty properties for open DB session");
+        });
+    }
+
     public static void resetNoteNumber() { noteNumber = 0; }
 
     public static Note createGenericTestNote() {
