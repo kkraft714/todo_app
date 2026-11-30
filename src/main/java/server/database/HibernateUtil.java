@@ -188,7 +188,7 @@ public class HibernateUtil {
         });
     }
 
-    public static NoteBase retrieveNoteFromDB(String id) {
+    public static NoteBase retrieveNoteFromDB(Long id) {
         return trxMgr.runTransaction(session -> {
             return session.find(NoteBase.class, id);
         });

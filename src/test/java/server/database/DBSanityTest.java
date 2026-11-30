@@ -330,6 +330,18 @@ public class DBSanityTest extends DBTestBase {
     }
 
     @Test
+    public void removingNoteRemovesLinks() {
+        // ToDo: Create addChildren() test helper method?
+        Note testNote = getTestNote();
+        createFiveLinkTestBedOutOfPositionOrder().forEach(testNote::addLink);
+        Note fetchedNote = commitNoteToDB(testNote);
+        assertEquals(6, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+        removeNoteFromDB(fetchedNote);
+        assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+    }
+
+
+    @Test
     public void removeNoteWithCategoriesFromDB() {
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote().addCategories(testCategories));
         assertEquals(testCategories.size(), retrieveCategoriesFromDB().size(), "Number of categories in DB");

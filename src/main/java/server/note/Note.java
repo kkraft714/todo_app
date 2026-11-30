@@ -19,7 +19,7 @@ public class Note extends NoteBase {
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("position ASC")    // For UI Note ordering
     private final List<NoteBase> childNotes = new ArrayList<>();    // ToDo: Rename "children"?
-    @OneToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "note_id")     // Allows the Note->Link relationship to be one-way
     @OrderBy("position ASC")    // For UI Note ordering
     private final List<Link> links = new ArrayList<>();
@@ -35,7 +35,6 @@ public class Note extends NoteBase {
     public List<NoteBase> getChildNotes() { return childNotes; }
     // ToDo: Add version that takes Note instead of index?
     public NoteBase getChildNote(int index) { return childNotes.get(index); }
-    // We call these from wrapper methods in NoteOrganizer in order to update note tracking
     public Note addChildNote(NoteBase childNote, int index) {
         insertNote(childNote, index, childNotes);
         childNote.setParent(this);   // Must be called AFTER insertNote() (which sets parent == null by default)!

@@ -31,7 +31,7 @@ public class NoteTestHelper extends HibernateUtil {
         });
     }
 
-    public static void resetNoteNumber() { noteNumber = 0; }
+    public static void resetNoteNumber() { noteNumber = 1; }
 
     public static Note createGenericTestNote() {
         return createGenericTestNote(null);
@@ -133,10 +133,11 @@ public class NoteTestHelper extends HibernateUtil {
         return links;
     }
 
-    public static void assertNotesAreInPositionOrder(List<NoteBase> notes) {
-        double lastPosition = 0.0;
+    public static <T extends NoteBase> void assertNotesAreInPositionOrder(List<T> notes) {
+        assert !(notes == null || notes.isEmpty()): "Cannot check order on empty list";
+        double lastPosition = notes.getFirst().getPosition();
         // Confirm that notes are retrieved from the DB in position order
-        for (int i = 0; i < notes.size(); i++) {
+        for (int i = 1; i < notes.size(); i++) {
             double currentPosition = notes.get(i).getPosition();
             assertTrue(lastPosition < currentPosition, "Position of note at " + i
                     + " (" + currentPosition + ") is greater than position of previous note (" + lastPosition + ")");
@@ -236,6 +237,10 @@ public class NoteTestHelper extends HibernateUtil {
             newNotes.add(createGenericTestNote());
         }
         return newNotes;
+    }
+
+    public static <T extends NoteBase> T commitAndRetrieveTestNote(T note) {
+        return retrieveNoteFromDB(commitNoteToDB(note));
     }
 
     public static List<NoteBase> commitAndRetrieveTestNotes(int noteCount) {

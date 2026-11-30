@@ -2,7 +2,6 @@ package server;
 
 import server.note.*;
 
-import org.hibernate.SessionFactory;
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
 import org.apache.logging.log4j.LogManager;
@@ -45,7 +44,7 @@ public class NotesApp {
 
                             get("/{id}", ctx -> {
                                 String id = ctx.pathParam("id");
-                                NoteBase note = retrieveNoteFromDB(id);
+                                NoteBase note = retrieveNoteFromDB(Long.parseLong(id));
                                 if (note != null) {
                                     ctx.json(note);
                                 } else {

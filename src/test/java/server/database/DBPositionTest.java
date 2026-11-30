@@ -19,8 +19,8 @@ public class DBPositionTest extends DBTestBase {
     public void addSecondNoteAbove() {
         testUser.addNote(getSimpleNote(), 0);
         testUser.addNote(getSimpleNote(), 0);
-        commitUserToDB(testUser);
-        assertEquals(2, retrieveTestUserFromDB().getNotes().size(), "Number of notes for user " + testUser.getName());
+        testUser = commitUserToDB(testUser);
+        assertEquals(2, testUser.getNotes().size(), "Number of notes for user " + testUser.getName());
         assertEquals(0.0, testUser.getNotes().getFirst().getPosition(), 0.0001, "Note position");
     }
 
@@ -28,8 +28,8 @@ public class DBPositionTest extends DBTestBase {
     public void addSecondNoteBelow() {
         testUser.addNote(getSimpleNote(), 0);
         testUser.addNote(getSimpleNote(), 1);
-        commitUserToDB(testUser);
-        assertEquals(2, retrieveTestUserFromDB().getNotes().size(), "Number of notes for user " + testUser.getName());
+        testUser = commitUserToDB(testUser);
+        assertEquals(2, testUser.getNotes().size(), "Number of notes for user " + testUser.getName());
         assertEquals(20000.0, testUser.getNotes().getLast().getPosition(), 0.0001, "Note position");
     }
 
@@ -108,11 +108,14 @@ public class DBPositionTest extends DBTestBase {
 
     @Test
     public void childNotesAreRetrievedFromDBInPositionOrder() {
-        // ToDo: Clean up this code? Maybe add addChildren() and commitAndRetrieveTestNote()?
+        // ToDo: Add addChildren() method?
         Note testNote = getTestNote();
-        // Skip the automated Note position handling here
-        for (Link link : createFiveLinkTestBedOutOfPositionOrder()) { testNote.addChildNote(link); }
-        testNote = commitNoteToDB(testNote);
+        for (Link link : createFiveLinkTestBedOutOfPositionOrder()) {
+            // Skip the automated Note position handling here and manually add parent
+            link.setParent(testNote);
+            testNote.getChildNotes().add(link);
+        }
+        testNote = commitAndRetrieveTestNote(testNote);
         assertNotesAreInPositionOrder(testNote.getChildNotes());
     }
 
@@ -121,9 +124,9 @@ public class DBPositionTest extends DBTestBase {
         // ToDo: Clean up this code? Maybe add addChildren() and commitAndRetrieveTestNote()?
         Note testNote = getTestNote();
         // Skip the automated Note position handling here
-        for (Link link : createFiveLinkTestBedOutOfPositionOrder()) { testNote.addLink(link); }
-        testNote = commitNoteToDB(testNote);
-        assertNotesAreInPositionOrder(testNote.getChildNotes());
+        for (Link link : createFiveLinkTestBedOutOfPositionOrder()) { testNote.getLinks().add(link); }
+        testNote = commitAndRetrieveTestNote(testNote);
+        assertNotesAreInPositionOrder(testNote.getLinks());
     }
     // ToDo: Tests:
     //  - Test deletion as well?
