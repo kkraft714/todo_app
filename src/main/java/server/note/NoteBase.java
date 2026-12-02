@@ -1,12 +1,15 @@
 package server.note;
 
+import server.categories.Category;
+import server.categories.InternalCategory;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-import server.categories.Category;
-import server.categories.InternalCategory;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import static server.database.HibernateUtil.*;
 
@@ -14,6 +17,15 @@ import static server.database.HibernateUtil.*;
  * This is the base class for all Note objects. It can be used for leaf-type notes with no child elements.
  */
 // ToDo: Provide separate logger here for Note classes (instead of server.NoteUtils.LOG)?
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = Note.class, name = "NOTE"),
+        @JsonSubTypes.Type(value = Link.class, name = "LINK"),
+        @JsonSubTypes.Type(value = Product.class, name = "PRODUCT"),
+        @JsonSubTypes.Type(value = ScheduleItem.class, name = "SCHEDULE_ITEM"),
+        @JsonSubTypes.Type(value = Entity.class, name = "ENTITY"),
+        @JsonSubTypes.Type(value = Contact.class, name = "CONTACT")
+})
 @jakarta.persistence.Entity    // Import includes full path due to conflict with the Entity class
 @Table(name = "note_base")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -32,7 +44,7 @@ public class NoteBase {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "categories", joinColumns = @JoinColumn(name = "note_id"))
     protected Set<Category> categories = new HashSet<>();
-    private final LocalDateTime created = LocalDateTime.now();
+    private final LocalDateTime dateCreated = LocalDateTime.now();
     private Boolean completed = false;
     private Double position;    // Position in list display on UI
 
@@ -72,7 +84,7 @@ public class NoteBase {
     public NoteBase addCategory(InternalCategory cat) { categories.add(Category.of(cat)); return this; }
     public NoteBase addCategories(Set<Category> cats) { categories.addAll(cats); return this; }
     public NoteBase removeCategory(String cat) { categories.remove(Category.of(cat)); return this; }
-    public LocalDateTime getDateCreated() { return created; }
+    public LocalDateTime getDateCreated() { return dateCreated; }
     public boolean isCompleted() { return completed != null && completed; }
     public NoteBase setCompleted(boolean isCompleted) { completed = isCompleted; return this; }
     public NoteBase setCompleted() { return setCompleted(true); }

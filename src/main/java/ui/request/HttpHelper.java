@@ -1,0 +1,108 @@
+package ui.request;
+
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import server.note.NoteBase;
+
+import static server.NoteUtils.*;
+
+// ToDo: Note sure what to call this (maybe ApiHelper?)
+public class HttpHelper {
+    public enum HttpMethod { GET, POST, PUT, PATCH, DELETE }
+    private static final ObjectMapper mapper = new ObjectMapper();
+    // ToDo: Make timeout a parameter
+    private static final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+
+    static {
+        // Configure the test mapper to handle Java 8 dates seamlessly
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    }
+
+    /**
+     * Return an HttpResponse given the input request and optional ResponseHandler parameters.
+     *
+     * @param request A {@link RequestBuilder} object containing a URL and optional body, header, and timeout values.
+     * @param handler A {@link ResponseHandler} object optionally specifying expected HTTP response status,
+     *                number of retries, and verbose log mode.
+     * @return An {@link HttpResponse<String>} for the request
+     */
+    public static HttpResponse<String> sendRequest(HttpRequest request, ResponseHandler handler) {
+        LOG.debug("Sending request below with expected status: {}\n{}",
+                handler.expectedStatus() == null ? "none" : handler.expectedStatus(), request);
+        HttpResponse<String> response = null;
+        for (int iteration = 0; iteration < handler.retryCount(); iteration++) {
+            try {
+                response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                assert handler.expectedStatus() == null || response.statusCode() == handler.expectedStatus() :
+                        "Invalid response status: " + response.statusCode()
+                                + " (expected " + handler.expectedStatus() + ")";
+                LOG.trace("Got response:\nStatus: {}\nBody:\n{}", response.statusCode(), response.body());
+            } catch (AssertionError | Exception ex) {
+                Integer responseStatus = response != null ? response.statusCode() : null;
+                if (iteration < handler.retryCount() - 1) {
+                    LOG.warn("Attempt {} of {} failed with {}: {}", iteration + 1, handler.retryCount(),
+                            ex.getClass().getSimpleName(), ex.getMessage());
+                    // ToDo: Need sleep() util
+                    // HelperUtils.sleep(1000, "Waiting to retry API request: %s %s", request.method(), request.uri());
+                } else {
+                    LOG.warn("Attempt #" + handler.retryCount() + " of " + handler.retryCount()
+                            + ": " + request.method() + " request failed with status "
+                            + responseStatus + " for URL " + request.uri().toString(), ex);
+
+                    if (handler.verboseMode()) {
+                        LOG.error("\nREQUEST:\n{}\nRESPONSE:\n{}",
+                                request, response != null ? response.body() : null, ex);
+                    }
+                    if (responseStatus != null && responseStatus == 401) {
+                        LOG.error("Check username/password for API request");
+                    }
+                }
+            }
+        }
+        return response;
+    }
+
+    /**
+     * Return an HttpResponse given the input request and optional ResponseHandler parameters.
+     *
+     * @param builder A {@link RequestBuilder} object containing a URL and optional body, header, and timeout values.
+     * @param handler A {@link ResponseHandler} object optionally specifying expected HTTP response status,
+     *                number of retries, and verbose log mode.
+     * @return An {@link HttpResponse<String>} for the request
+     */
+    public static HttpResponse<String> sendRequest(RequestBuilder builder, ResponseHandler handler) {
+        return sendRequest(builder.build(), handler != null ? handler : new ResponseHandler());
+    }
+
+    public static <T extends NoteBase> String serializeToJson(T note) {
+        try {
+            return mapper.writeValueAsString(note);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to serialize object to JSON: " + note.toString(), e);
+        }
+    }
+
+    // ToDo: Move this to a utilities file
+    public static String prettyPrintJsonString(String jsonString) {
+        if (jsonString == null || jsonString.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            // 1. Parse the raw string into a generic Jackson JsonNode tree
+            Object jsonObject = mapper.readTree(jsonString);
+
+            // 2. Write it back out using the built-in pretty printer
+            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
+        } catch (Exception e) {
+            // ToDo: Log warning
+            // Fallback: If it's not valid JSON, return the raw string so toString() doesn't crash
+            return jsonString;
+        }
+    }
+}

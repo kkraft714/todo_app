@@ -134,7 +134,7 @@ public class NoteTestHelper extends HibernateUtil {
     }
 
     public static <T extends NoteBase> void assertNotesAreInPositionOrder(List<T> notes) {
-        assert !(notes == null || notes.isEmpty()): "Cannot check order on empty list";
+        assertFalse(notes == null || notes.isEmpty(), "Cannot check order on empty list");
         double lastPosition = notes.getFirst().getPosition();
         // Confirm that notes are retrieved from the DB in position order
         for (int i = 1; i < notes.size(); i++) {
@@ -188,7 +188,7 @@ public class NoteTestHelper extends HibernateUtil {
 
     private static int noteNumber = 1;
     public static NoteBase getSimpleNote() {
-        return new NoteBase("Simple Note #" + noteNumber, "NoteBase object" + noteNumber++);
+        return new NoteBase("Simple Note #" + noteNumber, "NoteBase object #" + noteNumber++);
     }
 
     public static Note getTestNote() {

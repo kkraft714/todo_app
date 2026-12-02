@@ -22,11 +22,18 @@ dependencies {
     implementation 'org.glassfish.expressly:expressly:6.0.0'  // Required for the Hibernate Validator
     implementation 'org.hibernate.orm:hibernate-core:7.4.15.Final'
     implementation 'io.javalin:javalin-bundle:7.3.0'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.0'
     implementation 'org.postgresql:postgresql:42.7.15'
     implementation platform('org.apache.logging.log4j:log4j-bom:2.26.1')
     implementation 'org.apache.logging.log4j:log4j-core'
     implementation 'org.apache.logging.log4j:log4j-api'
     testImplementation 'org.junit.jupiter:junit-jupiter-engine:5.3.1'
+    // ToDo: May not need RestAssured
+    testImplementation platform('io.rest-assured:rest-assured-bom:7.0.0')
+    testImplementation 'io.rest-assured:rest-assured'
+    testImplementation 'io.rest-assured:json-path-gpath'
+    testImplementation 'io.rest-assured:http-client-apache5'
+    testImplementation 'io.rest-assured:json-schema-validator'
 }
 
 test {
