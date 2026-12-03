@@ -1,10 +1,8 @@
 package ui.request;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-
 import java.net.URI;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.*;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
@@ -13,11 +11,6 @@ import static server.NoteUtils.*;
 import static ui.request.HttpHelper.*;
 
 public class RequestBuilder {
-    // ToDo: Move this to a utilities class
-    private static final ObjectMapper mapper = new ObjectMapper()
-            // Optional safety: ensures it formats nicely even if empty
-            .configure(SerializationFeature.INDENT_OUTPUT, true);
-
     private final HttpMethod method;
     private final String url;
     private String body;
@@ -37,15 +30,10 @@ public class RequestBuilder {
 
     public HttpMethod getHttpMethod() { return method; }
     public String getUrl() { return url; }
-    public Headers getHeaders() {
-        return headers;
-    }
-    public String getBody() {
-        return body;// == null ? "{}" : body;
-    }
-    public Integer getTimeout() {
-        return timeout; //(timeout == null || timeout == 0) ? getConfig().getDefaultRequestTimeout() : timeout;
-    }
+    public Headers getHeaders() { return headers; }
+    public String getBody() { return body; } // body == null ? "{}" : body;
+    public Integer getTimeout() {  return timeout; }
+    //(timeout == null || timeout == 0) ? getConfig().getDefaultRequestTimeout() : timeout;
 
     public boolean containsHeader(String header) { return headers.toMap().containsKey(header); }
 
@@ -85,8 +73,8 @@ public class RequestBuilder {
             // ToDo: Assign default timeout value
             // timeout = getConfig().getDefaultRequestTimeout();
         }
-        HttpRequest.BodyPublisher publisher = HttpRequest.BodyPublishers.ofString(body == null ? "{}" : body);
-        HttpRequest.Builder request = HttpRequest.newBuilder().uri(URI.create(url))
+        BodyPublisher publisher = BodyPublishers.ofString(body == null ? BodyPublishers.noBody().toString() : body);
+        Builder request = HttpRequest.newBuilder().uri(URI.create(url))
                 .method(method.toString(), publisher).timeout(Duration.ofSeconds(timeout));
         if (!headers.toMap().isEmpty()) {
             request.headers(headers.toArray());
@@ -101,7 +89,7 @@ public class RequestBuilder {
      */
     @Override
     public String toString() {
-        String jsonBody = isSet(body) ? null : prettyPrintJsonString(body);
+        String jsonBody = isSet(body) ? prettyPrintJsonString(body) : BodyPublishers.noBody().toString();
         return "METHOD : " + method + "\nURL    : " + url + "\nHEADERS: " + Arrays.toString(headers.toArray())
                 + "\nTIMEOUT: " + timeout + "\nBODY:\n" + jsonBody;
     }

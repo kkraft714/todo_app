@@ -20,8 +20,10 @@ public class NoteTestHelper extends HibernateUtil {
 
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
-    public static void initializeTestSessionFactory() { testSessionFactory = getSessionFactory(true); }
-    // ToDo: Add null test for testSessionFactory?
+    // ToDo: This should be temporary, for testing the UI communication layer
+    public static void initializeTestTransactionManager() { testSessionFactory = getSessionFactory(true); }
+
+    // ToDo: Add null test for testSessionFactory? I could get rid of testSessionFactory if I didn't need this:
     public static void resetTestDB() { testSessionFactory.getSchemaManager().truncateMappedObjects(); }
     public static void closeTestSessionFactory() { if (testSessionFactory != null) { testSessionFactory.close(); }}
     public static void testDBConnection() {

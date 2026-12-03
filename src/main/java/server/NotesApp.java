@@ -28,7 +28,9 @@ public class NotesApp {
     public static Javalin initializeNotesApp() {
         // ToDo: Set up standard Note categories (e.g. scheduled, purchase, etc.)
         return Javalin.create(config -> {
+            // ToDo: Create objecttMapperConfig() method to avoid duplication with HttpHelper
             config.jsonMapper(new JavalinJackson().updateMapper(objectMapper -> {
+                // Required for handling Java LocalDateTime fields
                 objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
                 objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
             }));
@@ -49,6 +51,7 @@ public class NotesApp {
                             ctx.status(404);
                         }
                     });
+                    // ToDo: Do I need this endpoint?
                     path("/{id}/childnotes", () -> {
                         post(ctx -> {
                             String parentId = ctx.pathParam("id");
@@ -66,7 +69,7 @@ public class NotesApp {
     }
 
     public static void main(String[] args) {
-        initializeTestTransactionManager();     // ToDo: Find a better way to initialize test vs. production runs
+        // ToDo: Move this into a separate method for testing (e.g. initializeTestServer())?
         initializeNotesApp().start(7000);
     }
 }

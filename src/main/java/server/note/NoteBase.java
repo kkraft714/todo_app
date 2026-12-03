@@ -1,5 +1,6 @@
 package server.note;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import server.categories.Category;
 import server.categories.InternalCategory;
 
@@ -17,7 +18,8 @@ import static server.database.HibernateUtil.*;
  * This is the base class for all Note objects. It can be used for leaf-type notes with no child elements.
  */
 // ToDo: Provide separate logger here for Note classes (instead of server.NoteUtils.LOG)?
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "note_type",
+        defaultImpl = NoteBase.class)
 @JsonSubTypes({
         @JsonSubTypes.Type(value = Note.class, name = "NOTE"),
         @JsonSubTypes.Type(value = Link.class, name = "LINK"),
@@ -36,6 +38,7 @@ public class NoteBase {
     private Long id;
     // Self-reference back to the parent Note container row, required for Hibernate
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonBackReference
     @JoinColumn(name = "parent_note_id")
     private Note parent;
     protected String name;

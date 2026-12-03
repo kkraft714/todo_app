@@ -1,5 +1,6 @@
 package server.note;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ public class Note extends NoteBase {
     // Maps the relationship using the 'parent' field declared in NoteBase
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("position ASC")    // For UI Note ordering
+    @JsonManagedReference
     private final List<NoteBase> childNotes = new ArrayList<>();    // ToDo: Rename "children"?
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "note_id")     // Allows the Note->Link relationship to be one-way

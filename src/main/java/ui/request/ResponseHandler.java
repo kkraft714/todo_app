@@ -15,4 +15,6 @@ public class ResponseHandler {
     public Integer expectedStatus() {return expectedStatus; }
     public int retryCount() { return retryCount; }
     public boolean verboseMode() { return verboseMode; }
+
+    public static ResponseHandler creationResponse() { return new ResponseHandler(201, 3, false); }
 }

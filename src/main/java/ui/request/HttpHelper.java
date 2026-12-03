@@ -11,7 +11,7 @@ import server.note.NoteBase;
 
 import static server.NoteUtils.*;
 
-// ToDo: Note sure what to call this (maybe ApiHelper?)
+// ToDo: Note sure what to call this (ApiHelper? HttpUtil? RequestUtil?)
 public class HttpHelper {
     public enum HttpMethod { GET, POST, PUT, PATCH, DELETE }
     private static final ObjectMapper mapper = new ObjectMapper();
@@ -25,9 +25,9 @@ public class HttpHelper {
     }
 
     /**
-     * Return an HttpResponse given the input request and optional ResponseHandler parameters.
+     * Return an {@link HttpResponse<String>} given the input {@link HttpRequest} and optional {@link ResponseHandler}.
      *
-     * @param request A {@link RequestBuilder} object containing a URL and optional body, header, and timeout values.
+     * @param request A {@link HttpRequest} object containing a URL and optional body, header, and timeout values.
      * @param handler A {@link ResponseHandler} object optionally specifying expected HTTP response status,
      *                number of retries, and verbose log mode.
      * @return An {@link HttpResponse<String>} for the request
@@ -39,10 +39,12 @@ public class HttpHelper {
         for (int iteration = 0; iteration < handler.retryCount(); iteration++) {
             try {
                 response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                // ToDo: Need to set -ie (can this be done programmatically?)
                 assert handler.expectedStatus() == null || response.statusCode() == handler.expectedStatus() :
                         "Invalid response status: " + response.statusCode()
                                 + " (expected " + handler.expectedStatus() + ")";
                 LOG.trace("Got response:\nStatus: {}\nBody:\n{}", response.statusCode(), response.body());
+                return response;
             } catch (AssertionError | Exception ex) {
                 Integer responseStatus = response != null ? response.statusCode() : null;
                 if (iteration < handler.retryCount() - 1) {
@@ -54,7 +56,6 @@ public class HttpHelper {
                     LOG.warn("Attempt #" + handler.retryCount() + " of " + handler.retryCount()
                             + ": " + request.method() + " request failed with status "
                             + responseStatus + " for URL " + request.uri().toString(), ex);
-
                     if (handler.verboseMode()) {
                         LOG.error("\nREQUEST:\n{}\nRESPONSE:\n{}",
                                 request, response != null ? response.body() : null, ex);
@@ -62,14 +63,15 @@ public class HttpHelper {
                     if (responseStatus != null && responseStatus == 401) {
                         LOG.error("Check username/password for API request");
                     }
+                    // ToDo: Should rethrow exception here?
                 }
             }
         }
-        return response;
+        return response;    // ToDo: Return dummy response here as recommended by Gemini?
     }
 
     /**
-     * Return an HttpResponse given the input request and optional ResponseHandler parameters.
+     * Return an {@link HttpResponse<String>} given an input {@link RequestBuilder} and optional {@link ResponseHandler}.
      *
      * @param builder A {@link RequestBuilder} object containing a URL and optional body, header, and timeout values.
      * @param handler A {@link ResponseHandler} object optionally specifying expected HTTP response status,
@@ -88,21 +90,15 @@ public class HttpHelper {
         }
     }
 
-    // ToDo: Move this to a utilities file
     public static String prettyPrintJsonString(String jsonString) {
         if (jsonString == null || jsonString.trim().isEmpty()) {
             return "";
         }
         try {
-            // 1. Parse the raw string into a generic Jackson JsonNode tree
-            Object jsonObject = mapper.readTree(jsonString);
-
-            // 2. Write it back out using the built-in pretty printer
-            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
+            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(mapper.readTree(jsonString));
         } catch (Exception e) {
             // ToDo: Log warning
-            // Fallback: If it's not valid JSON, return the raw string so toString() doesn't crash
-            return jsonString;
+            return jsonString;   // If it's not valid JSON, return the raw string so toString() doesn't crash
         }
     }
 }

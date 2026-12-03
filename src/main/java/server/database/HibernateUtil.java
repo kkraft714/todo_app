@@ -21,8 +21,6 @@ public class HibernateUtil {
     protected static TransactionManager trxMgr;
 
     public static void initializeProductionTransactionManager() { getSessionFactory(false); }
-    // ToDo: This should be temporary, for testing the UI communication layer
-    public static void initializeTestTransactionManager() { getSessionFactory(true); }
 
     protected static SessionFactory getSessionFactory(boolean isTest) {
         MetadataSources sources = new MetadataSources(getServiceRegistry(isTest));
