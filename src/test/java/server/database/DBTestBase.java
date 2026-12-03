@@ -1,6 +1,5 @@
 package server.database;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.*;
 import server.categories.Category;
 import server.note.User;
@@ -14,9 +13,7 @@ public class DBTestBase {
     static final Set<Category> testCategories = Set.of(Category.of("Category1"), Category.of("Category2"));
 
     @BeforeAll
-    public static void setUpTestSessionFactory() {
-        initializeTestSessionFactory();
-    }
+    public static void setUpTestSessionFactory() { initializeTestTransactionManager(); }
 
     @BeforeEach
     public void initialize() throws Exception {

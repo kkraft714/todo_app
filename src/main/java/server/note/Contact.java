@@ -12,13 +12,13 @@ import java.util.List;
 public class Contact extends Entity {
     private String firstName;
     private String lastName;
-    @ElementCollection(targetClass = Address.class)
+    @ElementCollection(targetClass = Address.class, fetch = FetchType.EAGER)
     @CollectionTable(name = "contact_addresses", joinColumns = @JoinColumn(name = "contact_id"))
     private final List<Address> addresses = new ArrayList<>();
-    @ElementCollection(targetClass = Phone.class)
+    @ElementCollection(targetClass = Phone.class, fetch = FetchType.EAGER)
     @CollectionTable(name = "contact_phones", joinColumns = @JoinColumn(name = "contact_id"))
     private final List<Phone> phoneNumbers = new ArrayList<>();
-    @ElementCollection(targetClass = Email.class)
+    @ElementCollection(targetClass = Email.class, fetch = FetchType.EAGER)
     @CollectionTable(name = "contact_emails", joinColumns = @JoinColumn(name = "contact_id"))
     private final List<Email> emails = new ArrayList<>();
 

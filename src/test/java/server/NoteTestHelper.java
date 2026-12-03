@@ -20,8 +20,10 @@ public class NoteTestHelper extends HibernateUtil {
 
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
-    public static void initializeTestSessionFactory() { testSessionFactory = getSessionFactory(true); }
-    // ToDo: Add null test for testSessionFactory?
+    // ToDo: This should be temporary, for testing the UI communication layer
+    public static void initializeTestTransactionManager() { testSessionFactory = getSessionFactory(true); }
+
+    // ToDo: Add null test for testSessionFactory? I could get rid of testSessionFactory if I didn't need this:
     public static void resetTestDB() { testSessionFactory.getSchemaManager().truncateMappedObjects(); }
     public static void closeTestSessionFactory() { if (testSessionFactory != null) { testSessionFactory.close(); }}
     public static void testDBConnection() {
@@ -134,7 +136,7 @@ public class NoteTestHelper extends HibernateUtil {
     }
 
     public static <T extends NoteBase> void assertNotesAreInPositionOrder(List<T> notes) {
-        assert !(notes == null || notes.isEmpty()): "Cannot check order on empty list";
+        assertFalse(notes == null || notes.isEmpty(), "Cannot check order on empty list");
         double lastPosition = notes.getFirst().getPosition();
         // Confirm that notes are retrieved from the DB in position order
         for (int i = 1; i < notes.size(); i++) {
@@ -188,7 +190,7 @@ public class NoteTestHelper extends HibernateUtil {
 
     private static int noteNumber = 1;
     public static NoteBase getSimpleNote() {
-        return new NoteBase("Simple Note #" + noteNumber, "NoteBase object" + noteNumber++);
+        return new NoteBase("Simple Note #" + noteNumber, "NoteBase object #" + noteNumber++);
     }
 
     public static Note getTestNote() {

@@ -1,6 +1,5 @@
 package server.database;
 
-import org.hibernate.Session;
 import org.junit.jupiter.api.*;
 import server.NoteTestHelper;
 import server.SearchCriteria;

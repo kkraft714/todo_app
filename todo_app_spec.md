@@ -79,23 +79,28 @@ We will need to support detail views for the following `Note` types:
   * Should a sub-item automatically inherit tags from its parent?  
   * Assign a "weight" to item tags (extent to which tag matches/defines the item)?  
 
+### **Design Details**
+
+* The server layer is in Java using JPA/Hibernate to access a PostgreSQL database
+* The UI communication layer is a REST API using Java HttpClient, a Jetty web server, Javalin, and Jackson
+
 ### **Code Walkthrough**
 
 * Note class hierarchy
-  NoteBase (Contains name, description, categories, tags, created)
-    Note (Contains childNotes, links, completed – classes below extend it)  
-      Entity (Contains type, address)  
-      ScheduleItem (Contains date, status)  
-      Product (Contains owner, type, productPrice)
+  NoteBase (contains name, description, categories, tags, created)
+    Note (contains childNotes, links, completed – classes below extend it)  
+      Entity (contains type, address)
+        Contact (contains phone, email)
+      ScheduleItem contains date, status)  
+      Product (contains owner, type, productPrice)
+    Link (contains linkURL, broken)
 * Other classes  
   InternalCategory (interface for internally defined categories)  
   	MediaType (enum implements InternalCategory)
-  NoteOrganizer (main class containing all notes, and entry point for the program)  
+  NotesApp (entry point for the program - defined the REST endpoints and starts the server)  
 * Test classes  
-  	NoteOrganizerTest (main test class – tests NoteOrganizer)  
   	NoteTest (tests the Note class)  
   	NoteTestHelper (contains static test helper classes)  
-  	TestOrganizer (extends NoteOrganizer to add special test-only functionality)
 
 ### **Old UI Specification**
 

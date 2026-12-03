@@ -25,41 +25,51 @@ public class NotesApp {
     public NotesApp() {
     }
 
-    public void initialize() {
+    public static Javalin initializeNotesApp() {
         // ToDo: Set up standard Note categories (e.g. scheduled, purchase, etc.)
+        return Javalin.create(config -> {
+            // ToDo: Create objecttMapperConfig() method to avoid duplication with HttpHelper
+            config.jsonMapper(new JavalinJackson().updateMapper(objectMapper -> {
+                // Required for handling Java LocalDateTime fields
+                objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+                objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+            }));
+            // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
+            config.bundledPlugins.enableCors(cors -> {
+                cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
+            });
+            config.routes.apiBuilder(() -> {
+
+                path("/api/notes", () -> {
+
+                    get("/{id}", ctx -> {
+                        Long id = ctx.pathParamAsClass("id", Long.class).get();
+                        NoteBase note = retrieveNoteFromDB(id);
+                        if (note != null) {
+                            ctx.json(note);
+                        } else {
+                            ctx.status(404);
+                        }
+                    });
+                    // ToDo: Do I need this endpoint?
+                    path("/{id}/childnotes", () -> {
+                        post(ctx -> {
+                            String parentId = ctx.pathParam("id");
+                            NoteBase incomingSubNote = ctx.bodyAsClass(NoteBase.class);
+                        });
+                    });
+                    post(ctx -> {
+                        NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
+                        ctx.header("Location", ctx.path() + "/" + savedNote.getId());
+                        ctx.status(201).json(savedNote);
+                    });
+                });
+            });
+        });
     }
 
     public static void main(String[] args) {
-        initializeTestTransactionManager();     // ToDo: Find a better way to initialize test vs. production runs
-        Javalin app = Javalin.create(config -> {
-                    config.jsonMapper(new JavalinJackson().updateMapper(objectMapper -> {
-                        // Configure Jackson with the necessary polymorphic rules
-                    }));
-                    config.bundledPlugins.enableCors(cors -> {
-                        cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
-                    });
-                    config.routes.apiBuilder(() -> {
-
-                        path("/api/notes", () -> {
-
-                            get("/{id}", ctx -> {
-                                String id = ctx.pathParam("id");
-                                NoteBase note = retrieveNoteFromDB(Long.parseLong(id));
-                                if (note != null) {
-                                    ctx.json(note);
-                                } else {
-                                    ctx.status(404);
-                                }
-                            });
-                            path("/{id}/childnotes", () -> {
-                                post(ctx -> {
-                                    String parentId = ctx.pathParam("id");
-                                    NoteBase incomingSubNote = ctx.bodyAsClass(NoteBase.class);
-                                });
-                            });
-                        });
-                    });
-                });
-        app.start(7000);
+        // ToDo: Move this into a separate method for testing (e.g. initializeTestServer())?
+        initializeNotesApp().start(7000);
     }
 }
