@@ -1,5 +1,8 @@
 package server.note;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import jakarta.persistence.*;
 import server.categories.Category;
 import server.categories.MediaType;
@@ -15,6 +18,7 @@ public class Product extends Note {
     private Entity owner;
     @Embedded
     private Category type;
+    @JsonProperty("price")
     private Price productPrice;
 
     // ToDo: Include ProductType (extends InternalCategory) in constructor
@@ -30,21 +34,23 @@ public class Product extends Note {
     public Entity getOwner() { return owner; }
     public Product setOwner(Entity newOwner) { owner = newOwner; return this; }
     public Category getType() { return type; }
-    // ToDo: Need to call persistCategoryIfNew() (in same session/transaction) to save type to DB
+    @JsonSetter("type")
     public Product setType(Category type) {
         this.type = type;
         if (categories.contains(type)) {
-            LOG.warn("Category already exists for Product '{}' (cannot add): {}", getName(), type.getName());
+            LOG.warn("Category already exists for Product '{}' (cannot add): {}", getName(), type.getCategoryName());
         }
         else {
             // ToDo: Save Category to DB as well and update Product in DB
-            this.addCategory(type.getName());
+            this.addCategory(type.getCategoryName());
         }
         return this;
     }
+    @JsonIgnore
     public Product setType(MediaType type) { setType(Category.of(type)); return this; }
     public Price getPrice() { return productPrice; }
     public Product setPrice(Price productPrice) { this.productPrice = productPrice; return this; }
+    @JsonIgnore
     public Product setPrice(double price) { this.productPrice = new Price(price); return this; }
 
 /*

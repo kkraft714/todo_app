@@ -37,7 +37,7 @@ public class Category {
     // Factory method for internal typed enums
     public static Category of(InternalCategory type) { return of(type.getName()); }
 
-    public String getName() {
+    public String getCategoryName() {
         return categoryName;
     }
 

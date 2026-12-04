@@ -1,7 +1,7 @@
 package ui.request;
 
 import server.database.DBTestBase;
-import server.note.NoteBase;
+import server.note.*;
 import org.junit.jupiter.api.*;
 import io.javalin.Javalin;
 import java.net.http.HttpResponse;
@@ -19,7 +19,6 @@ public class RestTest extends DBTestBase {
 
     @BeforeAll
     public static void startApp() {
-        initializeTestTransactionManager();
         application = initializeNotesApp();
         application.start(7000);
     }
@@ -31,29 +30,66 @@ public class RestTest extends DBTestBase {
     public void saveAndGetSimpleNote() {
         NoteBase note = commitNoteToDB(getSimpleNote());
         HttpResponse<String> response = sendRequest(new RequestBuilder(HttpMethod.GET,
-                BASE_TEST_URL + "/notes/" + note.getId()), creationResponse());
+                BASE_TEST_URL + "/notes/" + note.getId()), null);    // Default ResponseHandler expects 200
         assertEquals(200, response.statusCode(), "HTTP response status");
         assertTrue(response.body().contains(note.getId().toString()), "Response body contains note ID");
         // System.out.println("Response body:\n" + response.body());
     }
 
+    // ToDo: Have a pure POST test where I POST and query the DB?
+
     @Test
     public void postAndGetSimpleNote() {
-        NoteBase note = getSimpleNote();
+        testPostAndGetNote(getSimpleNote());
+    }
+
+    @Test
+    public void postAndGetNote() {
+        testPostAndGetNote(getTestNote());
+    }
+
+    @Test
+    public void postAndGetEntity() {
+        testPostAndGetNote(getTestArtist());
+    }
+
+    @Test
+    public void postAndGetContact() {
+        testPostAndGetNote(getTestPerson());
+    }
+
+    @Test
+    public void postAndGetProduct() {
+        testPostAndGetNote(getTestProduct());
+    }
+
+    @Test
+    public void postAndGetLink() {
+        Link testLink = testPostAndGetNote(getGoogleLink());
+        System.out.println("Test link URL: " + testLink.getURLString());
+    }
+
+    @Test
+    public void postAndGetScheduleItem() {
+        ScheduleItem testItem = testPostAndGetNote(getTestScheduleItem());
+    }
+
+    // ToDo: Add save and get tests for note with sub-notes
+    // ToDo: Add save and get tests for note categories
+
+    @SuppressWarnings("unchecked")
+    <T extends NoteBase> T testPostAndGetNote(T note) {
         HttpResponse<String> postResponse = sendRequest(new RequestBuilder(HttpMethod.POST,
                 BASE_TEST_URL + "/notes").body(serializeToJson(note)), creationResponse());
         assertEquals(201, postResponse.statusCode(), "HTTP response status for POST");
         String locationHeader = postResponse.headers().firstValue("Location").orElse(null);
         assertNotNull(locationHeader, "Location header in POST response");
-        HttpResponse<String> response
+        HttpResponse<String> getResponse
                 = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + locationHeader), null);
-        assertEquals(200, response.statusCode(), "HTTP response status for GET");
-        assertTrue(response.body().contains(note.getName()), "Response body contains note name " + note.getName());
+        assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
+        assertTrue(getResponse.body().contains(note.getName()), "Response body contains note name " + note.getName());
         // assertTrue(getResponse.body().contains(note.getId().toString()), "Response body contains note ID");
-        System.out.println("Response body:\n" + response.body());
+        // System.out.println("Response body:\n" + getResponse.body());
+        return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
     }
-
-    // ToDo: Add save and get tests for each note type
-    // ToDo: Add save and get tests for note with sub-notes
-    // ToDo: Add save and get tests for note categories
 }

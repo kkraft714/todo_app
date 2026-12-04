@@ -70,7 +70,7 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(newNote.getName(), fetchedNote.getName());
         assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
         // ToDo: Verify child note name as well?
-        // System.out.println("Child Note name: " + fetchedNote.getChildNote(0).getName());
+        // System.out.println("Child Note name: " + fetchedNote.getChildNote(0).getCategoryName());
     }
 
     @Test
