@@ -38,11 +38,11 @@ public class Product extends Note {
     public Product setType(Category type) {
         this.type = type;
         if (categories.contains(type)) {
-            LOG.warn("Category already exists for Product '{}' (cannot add): {}", getName(), type.getCategoryName());
+            LOG.warn("Category already exists for Product '{}' (cannot add): {}", getName(), type.getName());
         }
         else {
             // ToDo: Save Category to DB as well and update Product in DB
-            this.addCategory(type.getCategoryName());
+            this.addCategory(type.getName());
         }
         return this;
     }

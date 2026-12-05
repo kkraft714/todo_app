@@ -56,6 +56,6 @@ public class SearchCriteria {
     public Class<? extends NoteBase> getNoteClass() { return noteClass; }
     public Set<Category> getCategories() { return categories; }
     // Helper method for SQL queries in findMatchingNotesInDB()
-    public List<String> getCategoryNames() { return categories.stream().map(Category::getCategoryName).toList(); }
+    public List<String> getCategoryNames() { return categories.stream().map(Category::getName).toList(); }
     public boolean hasCategories() { return !categories.isEmpty(); }
 }

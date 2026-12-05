@@ -1,6 +1,7 @@
 package server.note;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.DiscriminatorValue;
 
 import java.time.LocalDateTime;
@@ -32,6 +33,7 @@ public class ScheduleItem extends Note {
 
     // ToDo: Make setDate() and setStatus() fluent builder-type methods?
     public LocalDateTime getDate() { return date; }
+    @JsonProperty("date")
     public void setDate(LocalDateTime newDate) { this.date = newDate; }
     @JsonIgnore
     public void setDate(String dateString) { this.date = convertToDate(dateString); }
