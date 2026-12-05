@@ -174,7 +174,7 @@ public class HibernateUtil {
 
     public static Set<NoteBase> retrieveNotesForCategory(Category cat) {
         return trxMgr.runTransaction(session -> {
-            return session.createQuery("SELECT N FROM NoteBase N JOIN N.categories c WHERE c.categoryName = :name", NoteBase.class)
+            return session.createQuery("SELECT N FROM NoteBase N JOIN N.categories c WHERE c.name = :name", NoteBase.class)
                     .setParameter("name", cat.getName()).getResultStream().collect(Collectors.toSet());
         });
     }
@@ -221,11 +221,11 @@ public class HibernateUtil {
                 if (criteria.isJoinWithAnd()) {
                     for (String catName : criteria.getCategoryNames()) {   // Must match ALL specified categories
                         Join<T, Category> catJoin = root.join("categories");
-                        predicates.add(cb.equal(catJoin.get("categoryName"), catName));
+                        predicates.add(cb.equal(catJoin.get("name"), catName));
                     }
                 } else {
                     // Must match AT LEAST ONE category
-                    predicates.add(root.join("categories").get("categoryName").in(criteria.getCategoryNames()));
+                    predicates.add(root.join("categories").get("name").in(criteria.getCategoryNames()));
                 }
             }
             // Apply all predicates (if empty, it automatically matches all rows of targetClass)

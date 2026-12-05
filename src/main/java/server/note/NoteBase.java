@@ -38,8 +38,8 @@ public class NoteBase {
     private Long id;
     // Self-reference back to the parent Note container row, required for Hibernate
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
     @JoinColumn(name = "parent_note_id")
+    @JsonBackReference
     private Note parent;
     protected String name;
     protected String description;

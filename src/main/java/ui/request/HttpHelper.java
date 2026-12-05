@@ -14,9 +14,10 @@ import static server.NoteUtils.*;
 // ToDo: Note sure what to call this (ApiHelper? HttpUtil? RequestUtil?)
 public class HttpHelper {
     public enum HttpMethod { GET, POST, PUT, PATCH, DELETE }
-    private static final ObjectMapper mapper = new ObjectMapper();
-    // ToDo: Make timeout a parameter
-    private static final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private static final ObjectMapper mapper = getObjectMapperWithTimeModule();
+    // ToDo: Make timeout a config parameter
+    public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
+    private static final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(DEFAULT_TIMEOUT).build();
 
     static {
         // Configure the test mapper to handle Java 8 dates seamlessly
@@ -47,15 +48,13 @@ public class HttpHelper {
                 return response;
             } catch (AssertionError | Exception ex) {
                 Integer responseStatus = response != null ? response.statusCode() : null;
+                // ToDo: Only do retries for certain types of exceptions and not 4xx or 5xx errors?
                 if (iteration < handler.retryCount() - 1) {
                     LOG.warn("Attempt {} of {} failed with {}: {}", iteration + 1, handler.retryCount(),
                             ex.getClass().getSimpleName(), ex.getMessage());
                     // ToDo: Need sleep() util
                     // HelperUtils.sleep(1000, "Waiting to retry API request: %s %s", request.method(), request.uri());
                 } else {
-                    LOG.warn("Attempt #" + handler.retryCount() + " of " + handler.retryCount()
-                            + ": " + request.method() + " request failed with status "
-                            + responseStatus + " for URL " + request.uri().toString(), ex);
                     if (handler.verboseMode()) {
                         LOG.error("\nREQUEST:\n{}\nRESPONSE:\n{}",
                                 request, response != null ? response.body() : null, ex);
@@ -63,11 +62,13 @@ public class HttpHelper {
                     if (responseStatus != null && responseStatus == 401) {
                         LOG.error("Check username/password for API request");
                     }
-                    // ToDo: Should rethrow exception here?
+                    throw new RuntimeException("Attempt #" + handler.retryCount() + " of " + handler.retryCount()
+                            + ": " + request.method() + " request failed with status "
+                            + responseStatus + " for URL " + request.uri().toString(), ex);
                 }
             }
         }
-        return response;    // ToDo: Return dummy response here as recommended by Gemini?
+        return null;    // ToDo: Return dummy response here as recommended by Gemini?
     }
 
     /**
@@ -82,11 +83,27 @@ public class HttpHelper {
         return sendRequest(builder.build(), handler != null ? handler : new ResponseHandler());
     }
 
+    public static ObjectMapper getObjectMapperWithTimeModule() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        // Required for handling LocalDateTime fields
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        return objectMapper;
+    }
+
     public static <T extends NoteBase> String serializeToJson(T note) {
         try {
             return mapper.writeValueAsString(note);
         } catch (Exception e) {
             throw new RuntimeException("Failed to serialize object to JSON: " + note.toString(), e);
+        }
+    }
+
+    public static <T extends NoteBase> T deserializeFromJson(String jsonString, Class<T> cls) {
+        try {
+            return mapper.readValue(jsonString, cls);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to deserialize JSON string to object: " + jsonString, e);
         }
     }
 

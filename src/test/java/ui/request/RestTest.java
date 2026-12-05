@@ -1,10 +1,12 @@
 package ui.request;
 
+import server.categories.Category;
 import server.database.DBTestBase;
-import server.note.NoteBase;
+import server.note.*;
 import org.junit.jupiter.api.*;
 import io.javalin.Javalin;
 import java.net.http.HttpResponse;
+import java.util.HashSet;
 
 import static server.NotesApp.initializeNotesApp;
 import static server.NoteTestHelper.*;
@@ -12,6 +14,7 @@ import static ui.request.HttpHelper.*;
 import static ui.request.ResponseHandler.creationResponse;
 import static org.junit.jupiter.api.Assertions.*;
 
+// These tests mostly mimic the ones in DBSanityTest, but they invoke the DB calls via the REST API endpoints
 public class RestTest extends DBTestBase {
     private static final String SERVER_URL = "http://localhost:7000";
     private static final String BASE_TEST_URL = SERVER_URL + "/api";
@@ -19,7 +22,6 @@ public class RestTest extends DBTestBase {
 
     @BeforeAll
     public static void startApp() {
-        initializeTestTransactionManager();
         application = initializeNotesApp();
         application.start(7000);
     }
@@ -31,29 +33,122 @@ public class RestTest extends DBTestBase {
     public void saveAndGetSimpleNote() {
         NoteBase note = commitNoteToDB(getSimpleNote());
         HttpResponse<String> response = sendRequest(new RequestBuilder(HttpMethod.GET,
-                BASE_TEST_URL + "/notes/" + note.getId()), creationResponse());
+                BASE_TEST_URL + "/notes/" + note.getId()), null);    // Default ResponseHandler expects 200
         assertEquals(200, response.statusCode(), "HTTP response status");
         assertTrue(response.body().contains(note.getId().toString()), "Response body contains note ID");
         // System.out.println("Response body:\n" + response.body());
     }
 
+    // ToDo: Have a pure POST test where I POST and query the DB?
+
     @Test
     public void postAndGetSimpleNote() {
-        NoteBase note = getSimpleNote();
+        NoteBase testNote = getSimpleNote();
+        NoteBase fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(testNote.getName(), fetchedNote.getName(), "Note name");
+    }
+
+    @Test
+    public void postAndGetNote() {
+        NoteBase testNote = getTestNote();
+        NoteBase fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(testNote.getName(), fetchedNote.getName(), "Note name");
+    }
+
+
+    @Test
+    public void postAndGetEntity() {
+        Entity testEntity = getTestArtist();
+        Entity fetchedEntity = testPostAndGetNote(testEntity);
+        assertEquals(testEntity.getType(), fetchedEntity.getType(), "Entity type");
+        assertEquals(testEntity.getName(), fetchedEntity.getName(), "Entity name");
+    }
+
+    @Test
+    public void postAndGetContact() {
+        Contact person = Contact.newPerson("Person1", "LastName1");
+        Contact fetchedNote = testPostAndGetNote(person);
+        assertEquals(person.getName(), fetchedNote.getName(), "Contact name");
+    }
+
+    @Test
+    public void postAndGetProduct() {
+        Product newProduct = getTestProduct();
+        Product fetchedProduct = testPostAndGetNote(newProduct);
+        assertEquals(newProduct.getName(), fetchedProduct.getName(), "Product name");
+    }
+
+    @Test
+    public void postAndGetLink() {
+        Note newNote = new Note("NewNote3", "Testing adding a link to a note");
+        Link newLink = getGoogleLink();
+        newNote.addLink(newLink);
+        Link fetchedLink = testPostAndGetNote(getGoogleLink());
+        assertEquals(newLink.getUrl(), fetchedLink.getUrl(), "Link URL");
+    }
+
+    @Test
+    public void postAndGetScheduleItem() {
+        ScheduleItem event = new ScheduleItem("Deadline", null, ScheduleItem.convertToDate("2020-06-12 00:00:00 AM"));
+        ScheduleItem fetchedItem = testPostAndGetNote(event);
+        assertEquals(event.getName(), fetchedItem.getName(), "Schedule item name");
+        assertEquals(event.getDate(), fetchedItem.getDate(), "Event date");
+    }
+
+    @Test
+    public void postAndGetNoteWithOneChildNote() {
+        String childNoteName = "ChildNote1";
+        Note testNote = new Note("NewNote2", "Testing adding a child note")
+                .addChildNote(new Note(childNoteName, "Testing adding a child note"));
+        Note fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
+        assertEquals(childNoteName, fetchedNote.getChildNote(0).getName(), "Child note name");
+    }
+
+    @Test
+    public void postAndGetThreeLevelNote() {   // I.e. a note with a child note that has a child
+        Note testNote = new Note("NewNote2", "Testing adding a grandchild note")
+                .addChildNote(new Note("Child Note 1", "Adding a child note")
+                .addChildNote(new Note("Grandchild Note 1", "Adding a grandchild note")));
+        Note fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
+        Note childNote = (Note)fetchedNote.getChildNote(0);
+        assertEquals(1, childNote.getChildNotes().size(), "Number of grandchild notes");
+    }
+
+    @Test
+    public void postAndGetNoteWithOneChildOfEachNoteType() {
+        Note newNote = getTestNote().addChildNote(getSimpleNote()).addChildNote(getTestNote())
+                .addChildNote(getTestPerson()).addChildNote(getTestBusiness()).addChildNote(getTestProduct())
+                .addChildNote(getTestArtist()).addChildNote(getGoogleLink()).addChildNote(getTestScheduleItem());
+        Note fetchedNote = testPostAndGetNote(newNote);
+        assertEquals(8, fetchedNote.getChildNotes().size(), "Number of child notes");
+        assertEquals(8, new HashSet<>(fetchedNote.getChildNotes()).size(), "Number of child note types");
+    }
+
+    @Test
+    public void postAndGetNoteWithCategory() {
+        String categoryName = "Test Category";
+        NoteBase testNote = getSimpleNote().addCategory(Category.of(categoryName));
+        NoteBase fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(1, fetchedNote.getCategories().size(), "Number of categories");
+        assertEquals(categoryName, fetchedNote.getCategories().iterator().next().getName(), "Category name");
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends NoteBase> T testPostAndGetNote(T note) {
         HttpResponse<String> postResponse = sendRequest(new RequestBuilder(HttpMethod.POST,
                 BASE_TEST_URL + "/notes").body(serializeToJson(note)), creationResponse());
         assertEquals(201, postResponse.statusCode(), "HTTP response status for POST");
         String locationHeader = postResponse.headers().firstValue("Location").orElse(null);
         assertNotNull(locationHeader, "Location header in POST response");
-        HttpResponse<String> response
+        HttpResponse<String> getResponse
                 = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + locationHeader), null);
-        assertEquals(200, response.statusCode(), "HTTP response status for GET");
-        assertTrue(response.body().contains(note.getName()), "Response body contains note name " + note.getName());
+        assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
+        assertTrue(getResponse.body().contains(note.getName()), "Response body contains note name " + note.getName());
+        // Why is Note ID null here?
         // assertTrue(getResponse.body().contains(note.getId().toString()), "Response body contains note ID");
-        System.out.println("Response body:\n" + response.body());
+        // System.out.println("Response body:\n" + getResponse.body());
+        return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
     }
-
-    // ToDo: Add save and get tests for each note type
-    // ToDo: Add save and get tests for note with sub-notes
-    // ToDo: Add save and get tests for note categories
 }

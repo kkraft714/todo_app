@@ -1,5 +1,6 @@
 package server.note;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.DiscriminatorValue;
 
 import java.net.MalformedURLException;
@@ -35,6 +36,7 @@ public class Link extends NoteBase {
       throw new RuntimeException("Failed to create link for URL: " + linkURL, ex);
     }
   }
+  @JsonIgnore
   public String getURLString() { return linkURL != null ? linkURL.toString() : null; }
 
   // ToDo: Add testLink() and set broken = true if it can't be accessed?
