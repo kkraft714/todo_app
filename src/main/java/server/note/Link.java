@@ -21,7 +21,7 @@ public class Link extends NoteBase {
 
   public Link(String linkName, String linkNote, String url) {
     super(linkName, linkNote);
-    setURL(url);
+    setUrl(url);
   }
 
   public Link(String name, String url) { this(name, null, url); }
@@ -29,7 +29,7 @@ public class Link extends NoteBase {
   protected Link() {}   // No-arg constructor required by Hibernate
 
   public URL getUrl() { return linkURL; }
-  public void setURL(String linkURL) {
+  public void setUrl(String linkURL) {
     try {
       this.linkURL = new URI(linkURL).toURL();
     } catch (URISyntaxException|MalformedURLException ex) {

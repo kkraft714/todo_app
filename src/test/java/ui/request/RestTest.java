@@ -7,7 +7,9 @@ import org.junit.jupiter.api.*;
 import io.javalin.Javalin;
 import java.net.http.HttpResponse;
 import java.util.HashSet;
+import java.util.List;
 
+import static server.NoteUtils.LOG;
 import static server.NotesApp.initializeNotesApp;
 import static server.NoteTestHelper.*;
 import static ui.request.HttpHelper.*;
@@ -76,14 +78,14 @@ public class RestTest extends DBTestBase {
         Product newProduct = getTestProduct();
         Product fetchedProduct = testPostAndGetNote(newProduct);
         assertEquals(newProduct.getName(), fetchedProduct.getName(), "Product name");
+        assertEquals(newProduct.getOwner().getName(), fetchedProduct.getOwner().getName(), "Owner name");
+        assertEquals(newProduct.getPrice(), fetchedProduct.getPrice(), "Product price");
     }
 
     @Test
     public void postAndGetLink() {
-        Note newNote = new Note("NewNote3", "Testing adding a link to a note");
         Link newLink = getGoogleLink();
-        newNote.addLink(newLink);
-        Link fetchedLink = testPostAndGetNote(getGoogleLink());
+        Link fetchedLink = testPostAndGetNote(newLink);
         assertEquals(newLink.getUrl(), fetchedLink.getUrl(), "Link URL");
     }
 
@@ -123,7 +125,12 @@ public class RestTest extends DBTestBase {
                 .addChildNote(getTestArtist()).addChildNote(getGoogleLink()).addChildNote(getTestScheduleItem());
         Note fetchedNote = testPostAndGetNote(newNote);
         assertEquals(8, fetchedNote.getChildNotes().size(), "Number of child notes");
-        assertEquals(8, new HashSet<>(fetchedNote.getChildNotes()).size(), "Number of child note types");
+        List<Class<? extends NoteBase>> childTypes = List.of(NoteBase.class, Note.class, Contact.class,
+                Contact.class, Product.class, Entity.class, Link.class, ScheduleItem.class);
+        for (int i = 0; i < childTypes.size(); i++) {
+            assertEquals(childTypes.get(i), fetchedNote.getChildNotes().get(i).getClass(),
+                    "Type for child #" + (i + 1));
+        }
     }
 
     @Test
@@ -146,8 +153,10 @@ public class RestTest extends DBTestBase {
                 = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + locationHeader), null);
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
         assertTrue(getResponse.body().contains(note.getName()), "Response body contains note name " + note.getName());
-        // Why is Note ID null here?
-        // assertTrue(getResponse.body().contains(note.getId().toString()), "Response body contains note ID");
+        T savedNote = deserializeFromJson(postResponse.body(), (Class<T>)note.getClass());
+        LOG.debug("POST response: {}", postResponse.body());
+        assertNotNull(savedNote.getId(), "Saved note ID is set");
+        assertTrue(getResponse.body().contains(savedNote.getId().toString()), "Response body contains note ID");
         // System.out.println("Response body:\n" + getResponse.body());
         return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
     }

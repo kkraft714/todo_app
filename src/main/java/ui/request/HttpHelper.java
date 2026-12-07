@@ -4,6 +4,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -18,12 +21,6 @@ public class HttpHelper {
     // ToDo: Make timeout a config parameter
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
     private static final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(DEFAULT_TIMEOUT).build();
-
-    static {
-        // Configure the test mapper to handle Java 8 dates seamlessly
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    }
 
     /**
      * Return an {@link HttpResponse<String>} given the input {@link HttpRequest} and optional {@link ResponseHandler}.
@@ -83,12 +80,14 @@ public class HttpHelper {
         return sendRequest(builder.build(), handler != null ? handler : new ResponseHandler());
     }
 
-    public static ObjectMapper getObjectMapperWithTimeModule() {
-        ObjectMapper objectMapper = new ObjectMapper();
+    public static ObjectMapper getObjectMapperWithTimeModule() {; return configureObjectMapper(new ObjectMapper()); }
+
+    public static ObjectMapper configureObjectMapper(ObjectMapper mapper) {
         // Required for handling LocalDateTime fields
-        objectMapper.registerModule(new JavaTimeModule());
-        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return objectMapper;
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
+        return mapper;
     }
 
     public static <T extends NoteBase> String serializeToJson(T note) {

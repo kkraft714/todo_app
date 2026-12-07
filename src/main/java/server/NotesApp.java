@@ -6,8 +6,8 @@ import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import ui.request.HttpHelper;
 
-import static ui.request.HttpHelper.*;
 import static server.database.HibernateUtil.*;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
@@ -28,7 +28,7 @@ public class NotesApp {
 
     public static Javalin initializeNotesApp() {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson().updateMapper(objectMapper -> getObjectMapperWithTimeModule()));
+            config.jsonMapper(new JavalinJackson().updateMapper(HttpHelper::configureObjectMapper));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
@@ -54,7 +54,7 @@ public class NotesApp {
                         });
                     });
                     post(ctx -> {
-                        System.out.println("Raw Request Body:\n" + ctx.body());
+                        LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
                         ctx.header("Location", ctx.path() + "/" + savedNote.getId());
                         ctx.status(201).json(savedNote);

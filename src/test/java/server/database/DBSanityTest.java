@@ -67,7 +67,7 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(newNote.getName(), fetchedNote.getName());
         assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
         // ToDo: Verify child note name as well?
-        // System.out.println("Child Note name: " + fetchedNote.getChildNote(0).getCategoryName());
+        // System.out.println("Child Note name: " + fetchedNote.getChildNote(0).getName());
     }
 
     @Test
@@ -110,17 +110,20 @@ public class DBSanityTest extends DBTestBase {
     @Test
     public void createNoteWithCategory() {
         String categoryName = "Test Category";
-        NoteBase testNote = getSimpleNote().addCategory(Category.of(categoryName));
-        NoteBase fetchedNote = commitNoteToDB(testNote);
-        assertEquals(categoryName, fetchedNote.getCategories().iterator().next().getName(), "Category name");
+        NoteBase savedNote = commitNoteToDB(getSimpleNote().addCategory(Category.of(categoryName)));
+        List<NoteBase> fetchedNotes = retrieveNotesForCategory(Category.of(categoryName));
+        assertEquals(categoryName, savedNote.getCategories().iterator().next().getName(), "Category name");
+        assertEquals(savedNote, fetchedNotes.getFirst(), "Retrieved note matches saved note");
     }
 
     @Test
     public void addCategoryWithSpaceInName() {
         String categoryName = "Category name with spaces";
-        NoteBase testNote = getSimpleNote().addCategory(Category.of(categoryName));
-        NoteBase fetchedNote = commitNoteToDB(testNote);
-        assertEquals(categoryName, fetchedNote.getCategories().iterator().next().getName(), "Category name");
+        NoteBase savedNote = commitNoteToDB(getSimpleNote().addCategory(Category.of(categoryName)));
+        SearchCriteria criteria = new SearchCriteria().setCategory(Category.of(categoryName));
+        List<NoteBase> fetchedNotes = findMatchingNotesInDB(criteria);
+        assertEquals(categoryName, savedNote.getCategories().iterator().next().getName(), "Category name");
+        assertEquals(savedNote, fetchedNotes.getFirst(), "Retrieved note matches saved note");
     }
 
     @Test

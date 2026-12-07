@@ -110,7 +110,7 @@ public class DBSearchTest extends DBTestBase {
         // SearchCriteria does an "OR" match by default
         SearchCriteria criteria = new SearchCriteria().setCategories(categories).setNoteClass(Note.class);
          List<? extends NoteBase> orResult = findMatchingNotesInDB(criteria);
-        // System.out.println("Categories: " + categories.stream().map(Category::getCategoryName).collect(Collectors.toSet()));
+        // System.out.println("Categories: " + categories.stream().map(Category::getName).collect(Collectors.toSet()));
         assertEquals(partitionCount*3, orResult.size(), "Number of notes with any queried categories");
     }
 

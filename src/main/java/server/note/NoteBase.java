@@ -59,6 +59,7 @@ public class NoteBase {
         this.description = newDescription;
     }
 
+    // ToDo: How to enforce required fields when Jackson and Hibernate start with no-arg constructor?
     protected NoteBase() {}    // Required zero-arg constructor for Hibernate
 
     // Enforce that either name of description must be provided
