@@ -22,12 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 // ToDo: Switch to TestNG Test annotations and framework (instead of JUnit)?
 //   If so use the description attribute to document the tests
 
-// ToDo: Add test for a 3-level note (i.e. a note with a child note that has a child)
 // ToDo: Add Contact test with multiple Addresses, Phones, and, Emails (and assertEquals() on full lists)
 // ToDo: Add DB configuration tests (combinations of config files and environment variables)
 //  - Test non-existent config file
 // ToDo: Try adding a duplicate category (looks like it's currently allowed)
-// ToDo: Add tests for Note ordering
 // ToDo: Add more remove tests?
 // ToDo: Come up with some negative tests (null Note, etc.)
 @SuppressWarnings("ReassignedVariable")
@@ -63,14 +61,26 @@ public class DBSanityTest extends DBTestBase {
     // ToDo: Add static noteID and increment it to distinguish Note names?
     @Test
     public void createNoteWithOneChildNote() {
-        Note newNote = new Note("NewNote2", "Testing adding a child note");
-        Note childNote = new Note("ChildNote1", "Testing adding a child note");
-        newNote.addChildNote(childNote);
+        Note newNote = new Note("NewNote2", "Testing adding a child note")
+                .addChildNote(new Note("ChildNote1", "Testing adding a child note"));
         Note fetchedNote = commitNoteToDB(newNote);
         assertEquals(newNote.getName(), fetchedNote.getName());
         assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
         // ToDo: Verify child note name as well?
         // System.out.println("Child Note name: " + fetchedNote.getChildNote(0).getName());
+    }
+
+    @Test
+    public void createAThreeLevelNote() {   // I.e. a note with a child note that has a child
+        Note newNote = new Note("NewNote3", "Testing adding a grandchild note")
+                .addChildNote(new Note("ChildNote1", "Child note")
+                .addChildNote(new Note("GrandchildNote1", "Grandchild note")));
+        Note fetchedNote = commitNoteToDB(newNote);
+        assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
+        // ToDo: Will need logic to verify if a child note is a Note type before checking for child notes
+        Note childNote = (Note)fetchedNote.getChildNote(0);
+        assertEquals(1, childNote.getChildNotes().size(), "Number of grandchild notes");
+
     }
 
     @Test
@@ -97,21 +107,24 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(10, retrieveAllNotesFromDB().size(), "Total number of Notes in DB");
     }
 
-    // @Test
+    @Test
     public void createNoteWithCategory() {
-
+        String categoryName = "Test Category";
+        NoteBase savedNote = commitNoteToDB(getSimpleNote().addCategory(Category.of(categoryName)));
+        List<NoteBase> fetchedNotes = retrieveNotesForCategory(Category.of(categoryName));
+        assertEquals(categoryName, savedNote.getCategories().iterator().next().getName(), "Category name");
+        assertEquals(savedNote, fetchedNotes.getFirst(), "Retrieved note matches saved note");
     }
 
-    // @Test
+    @Test
     public void addCategoryWithSpaceInName() {
-/*
         String categoryName = "Category name with spaces";
-        main.addCategory(categoryName);
-        Set<NoteBase> category = main.getNotesForCategory(categoryName);
-        assertEquals(0, category.size(), "Number of notes in category");
-*/
+        NoteBase savedNote = commitNoteToDB(getSimpleNote().addCategory(Category.of(categoryName)));
+        SearchCriteria criteria = new SearchCriteria().setCategory(Category.of(categoryName));
+        List<NoteBase> fetchedNotes = findMatchingNotesInDB(criteria);
+        assertEquals(categoryName, savedNote.getCategories().iterator().next().getName(), "Category name");
+        assertEquals(savedNote, fetchedNotes.getFirst(), "Retrieved note matches saved note");
     }
-
 
     @Test
     public void createNoteWithLink() {

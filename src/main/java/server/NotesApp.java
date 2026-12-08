@@ -6,6 +6,7 @@ import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import ui.request.HttpHelper;
 
 import static server.database.HibernateUtil.*;
 import static io.javalin.apibuilder.ApiBuilder.*;
@@ -26,14 +27,8 @@ public class NotesApp {
     }
 
     public static Javalin initializeNotesApp() {
-        // ToDo: Set up standard Note categories (e.g. scheduled, purchase, etc.)
         return Javalin.create(config -> {
-            // ToDo: Create objecttMapperConfig() method to avoid duplication with HttpHelper
-            config.jsonMapper(new JavalinJackson().updateMapper(objectMapper -> {
-                // Required for handling Java LocalDateTime fields
-                objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
-                objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-            }));
+            config.jsonMapper(new JavalinJackson().updateMapper(HttpHelper::configureObjectMapper));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
@@ -59,6 +54,7 @@ public class NotesApp {
                         });
                     });
                     post(ctx -> {
+                        LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
                         ctx.header("Location", ctx.path() + "/" + savedNote.getId());
                         ctx.status(201).json(savedNote);

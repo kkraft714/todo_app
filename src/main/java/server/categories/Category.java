@@ -10,7 +10,7 @@ public class Category {
     // Note that name is required to be unique, since it is used to define equals() and hashCode().
     @NotBlank(message = "Category name cannot be blank")
     @Column(name = "category_name")    // Note: this can't have "unique = true"
-    private String categoryName;
+    private String name;
     protected Category() {}  // Required zero-arg constructor for Hibernate
 
     /*
@@ -30,34 +30,32 @@ public class Category {
     // ToDo: Add tests for both kinds of category
     public static Category of(String customName) {
         Category cat = new Category();
-        cat.categoryName = customName;
+        cat.name = customName;
         return cat;
     }
 
     // Factory method for internal typed enums
     public static Category of(InternalCategory type) { return of(type.getName()); }
 
-    public String getName() {
-        return categoryName;
-    }
+    public String getName() { return name; }
 
     // A clean helper to check if this category matches an internal enum type
     // ToDo: Change name to validInternalCategory()? Or maybe should be isInternalCategory()?
     //  - What was the intended use case for this? Should we just use equals() instead?
     public boolean validCategory(Enum<?> internalType) {
-        return internalType != null && internalType.name().equalsIgnoreCase(this.categoryName);
+        return internalType != null && internalType.name().equalsIgnoreCase(this.name);
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Category)) return false;
-        return Objects.equals(categoryName, ((Category)o).categoryName);
+        return Objects.equals(name, ((Category)o).name);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(categoryName); }
+    public int hashCode() { return Objects.hash(name); }
 
     @Override
-    public String toString() { return categoryName; }
+    public String toString() { return name; }
 }

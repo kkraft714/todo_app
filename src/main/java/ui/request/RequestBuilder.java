@@ -15,7 +15,8 @@ public class RequestBuilder {
     private final String url;
     private String body;
     private Headers headers = new Headers();
-    private Integer timeout;
+    // ToDo: Make timeout a config parameter (getConfig().getDefaultRequestTimeout())
+    private Integer timeout = 5;  // Default timeout value in seconds
 
     /**
      * The {@link RequestBuilder} constructor. This class is a convenience wrapper around {@link HttpRequest}.
@@ -33,8 +34,6 @@ public class RequestBuilder {
     public Headers getHeaders() { return headers; }
     public String getBody() { return body; } // body == null ? "{}" : body;
     public Integer getTimeout() {  return timeout; }
-    //(timeout == null || timeout == 0) ? getConfig().getDefaultRequestTimeout() : timeout;
-
     public boolean containsHeader(String header) { return headers.toMap().containsKey(header); }
 
     /**
@@ -68,12 +67,7 @@ public class RequestBuilder {
      * @return An {@link HttpRequest} with the specified parameters and defaults set.
      */
     public HttpRequest build() {
-        if (timeout == null) {
-            timeout = 5;    // Default timeout value in seconds
-            // ToDo: Assign default timeout value
-            // timeout = getConfig().getDefaultRequestTimeout();
-        }
-        BodyPublisher publisher = BodyPublishers.ofString(body == null ? BodyPublishers.noBody().toString() : body);
+        BodyPublisher publisher = body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body);
         Builder request = HttpRequest.newBuilder().uri(URI.create(url))
                 .method(method.toString(), publisher).timeout(Duration.ofSeconds(timeout));
         if (!headers.toMap().isEmpty()) {
