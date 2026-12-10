@@ -1,6 +1,7 @@
 package server.note;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.DiscriminatorValue;
 
 import java.net.MalformedURLException;
@@ -16,6 +17,7 @@ import java.net.URL;
 @DiscriminatorValue("LINK")
 public class Link extends NoteBase {
   // ToDo: Define this as a URI instead of URL?
+  @JsonProperty("url")
   private URL linkURL;
   private boolean broken = false;   // True if the link is inaccessible/broken
 

@@ -1,5 +1,6 @@
 package ui.request;
 
+import ui.request.dto.NoteBasePatchDTO;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.*;
@@ -43,6 +44,14 @@ public class RequestBuilder {
      * @return This {@link RequestBuilder} object
      */
     public RequestBuilder body(String body) { this.body = body; return this; }
+
+    /**
+     * Specify the request body as a NoteBasePatchDTO.
+     *
+     * @param patchDTO The NoteBasePatchDTO request body
+     * @return This {@link RequestBuilder} object
+     */
+    public RequestBuilder body(NoteBasePatchDTO patchDTO) { this.body = serializePatchDTO(patchDTO); return this; }
 
     // ToDo: Add header() method for adding a single header?
     public RequestBuilder headers(Headers requestHeaders) { this.headers = requestHeaders; return this; }

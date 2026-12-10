@@ -4,29 +4,29 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.Embeddable;
 
 /**
  * Represents an item price.
  */
 // ToDo: Make this an internal class in Product?
-// ToDo: Move to notes (and extend NoteBase)?
 @Embeddable
 public class Price {
     private BigDecimal price;
 
     protected Price() { }   // No-arg constructor required by Hibernate
 
-    public Price(BigDecimal itemPrice) {
-        this.price = itemPrice.setScale(2, RoundingMode.UNNECESSARY);
-    }
+    // @JsonCreator
+    public Price(BigDecimal itemPrice) { this.price = itemPrice.setScale(2, RoundingMode.HALF_DOWN); }
+    public Price(double itemPrice) { this(BigDecimal.valueOf(itemPrice).setScale(2, RoundingMode.HALF_DOWN)); }
 
-    public Price(double itemPrice) {
-        this(new BigDecimal(itemPrice).setScale(2, RoundingMode.HALF_DOWN));
-    }
-
+    // Note that these two JSON annotations are required for successful deserialization
+    @JsonValue
     public BigDecimal getPrice() { return price; }
-    public void setPrice(BigDecimal newPrice) { this.price = newPrice; }
+    public void setPrice(BigDecimal newPrice) { this.price = newPrice.setScale(2, RoundingMode.HALF_DOWN); }
+    @JsonIgnore
+    public void setPrice(Price newPrice) { this.price = newPrice.getPrice(); }
 
     @Override
     public boolean equals(Object o) {

@@ -1,14 +1,15 @@
 package server;
 
+import io.javalin.http.Context;
 import server.note.*;
 
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import ui.request.HttpHelper;
 
 import static server.database.HibernateUtil.*;
+import static ui.request.HttpHelper.*;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
 // ToDo: Convert this class to be the application entry point
@@ -23,41 +24,33 @@ public class NotesApp {
     // ToDo: Create one universal logger for the whole app?
     private static final Logger LOG = LogManager.getLogger(NotesApp.class);
 
-    public NotesApp() {
-    }
+    public NotesApp() {}
 
     public static Javalin initializeNotesApp() {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson().updateMapper(HttpHelper::configureObjectMapper));
+            config.jsonMapper(new JavalinJackson().updateMapper(NoteUtils::configureObjectMapper));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
             });
+
             config.routes.apiBuilder(() -> {
-
                 path("/api/notes", () -> {
-
-                    get("/{id}", ctx -> {
-                        Long id = ctx.pathParamAsClass("id", Long.class).get();
-                        NoteBase note = retrieveNoteFromDB(id);
-                        if (note != null) {
-                            ctx.json(note);
-                        } else {
-                            ctx.status(404);
-                        }
-                    });
-                    // ToDo: Do I need this endpoint?
-                    path("/{id}/childnotes", () -> {
-                        post(ctx -> {
-                            String parentId = ctx.pathParam("id");
-                            NoteBase incomingSubNote = ctx.bodyAsClass(NoteBase.class);
-                        });
-                    });
+                    // ToDo: Does this return a 200 response by default?
+                    get("/{id}", ctx -> { ctx.json(getNoteFromDB(ctx)); });
+                    // path("/{id}/childnotes", () -> {});      // ToDo: Do I need this endpoint?
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
+                        // ToDo: Do I need some kind of error-checking here?
                         ctx.header("Location", ctx.path() + "/" + savedNote.getId());
                         ctx.status(201).json(savedNote);
+                    });
+                    patch("/{id}", ctx -> {
+                        NoteBase originalNote = getNoteFromDB(ctx);
+                        NoteBase updatedNote = updateNote(originalNote, ctx.body());
+                        // commitNoteToDB(updatedNote);
+                        ctx.json(updatedNote);
                     });
                 });
             });
@@ -66,6 +59,16 @@ public class NotesApp {
 
     public static void main(String[] args) {
         // ToDo: Move this into a separate method for testing (e.g. initializeTestServer())?
+        // initializeProductionTransactionManager();
         initializeNotesApp().start(7000);
+    }
+
+    private static NoteBase getNoteFromDB(Context ctx) {
+        Long id = ctx.pathParamAsClass("id", Long.class).get();
+        NoteBase note = retrieveNoteFromDB(id);
+        if (note == null) {
+            ctx.status(404);
+        }
+        return note;
     }
 }

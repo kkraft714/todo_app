@@ -1,6 +1,7 @@
 package server.note;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import server.categories.Category;
 import server.categories.InternalCategory;
 
@@ -12,6 +13,7 @@ import java.util.Set;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
+import static server.NoteUtils.isSet;
 import static server.database.HibernateUtil.*;
 
 /**
@@ -22,11 +24,11 @@ import static server.database.HibernateUtil.*;
         defaultImpl = NoteBase.class)
 @JsonSubTypes({
         @JsonSubTypes.Type(value = Note.class, name = "NOTE"),
-        @JsonSubTypes.Type(value = Link.class, name = "LINK"),
-        @JsonSubTypes.Type(value = Product.class, name = "PRODUCT"),
-        @JsonSubTypes.Type(value = ScheduleItem.class, name = "SCHEDULE_ITEM"),
         @JsonSubTypes.Type(value = Entity.class, name = "ENTITY"),
-        @JsonSubTypes.Type(value = Contact.class, name = "CONTACT")
+        @JsonSubTypes.Type(value = Contact.class, name = "CONTACT"),
+        @JsonSubTypes.Type(value = Product.class, name = "PRODUCT"),
+        @JsonSubTypes.Type(value = Link.class, name = "LINK"),
+        @JsonSubTypes.Type(value = ScheduleItem.class, name = "SCHEDULE_ITEM")
 })
 @jakarta.persistence.Entity    // Import includes full path due to conflict with the Entity class
 @Table(name = "note_base")
@@ -35,21 +37,24 @@ import static server.database.HibernateUtil.*;
 @DiscriminatorValue("SIMPLE_NOTE")
 public class NoteBase {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", updatable = false, nullable = false)
+    @JsonProperty("id")     // This is required for Jackson to serialize the ID field
     private Long id;
-    // Self-reference back to the parent Note container row, required for Hibernate
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_note_id")
-    @JsonBackReference
-    private Note parent;
     protected String name;
     protected String description;
     // ToDo: Should a child Note inherit its parent's categories (maybe conceptually but not literally)?
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "categories", joinColumns = @JoinColumn(name = "note_id"))
     protected Set<Category> categories = new HashSet<>();
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private final LocalDateTime dateCreated = LocalDateTime.now();
     private Boolean completed = false;
     private Double position;    // Position in list display on UI
+    // Self-reference back to the parent Note container row, required for Hibernate
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_note_id")
+    @JsonBackReference
+    private Note parent;
 
     // ToDo: Maybe require name and get rid of complicated "name or description" logic?
     public NoteBase(String newName, String newDescription) {
@@ -64,8 +69,8 @@ public class NoteBase {
 
     // Enforce that either name of description must be provided
     private static String setName(String newName, String newDescription) {
-        if (newName == null || newName.isEmpty()) {
-            if (newDescription == null || newDescription.isEmpty()) {
+        if (!isSet(newName)) {
+            if (!isSet(newDescription)) {
                 throw new IllegalArgumentException("Must provide a name or description for a note");
             }
             return newDescription;
@@ -89,9 +94,9 @@ public class NoteBase {
     public NoteBase addCategories(Set<Category> cats) { categories.addAll(cats); return this; }
     public NoteBase removeCategory(String cat) { categories.remove(Category.of(cat)); return this; }
     public LocalDateTime getDateCreated() { return dateCreated; }
-    public boolean isCompleted() { return completed != null && completed; }
+    public boolean getCompleted() { return completed != null && completed; }
     public NoteBase setCompleted(boolean isCompleted) { completed = isCompleted; return this; }
-    public NoteBase setCompleted() { return setCompleted(true); }
+    public NoteBase isCompleted() { return setCompleted(true); }
     public Double getPosition() { return position; }
     public void setPosition(Double position) { this.position = position; }
 

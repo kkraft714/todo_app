@@ -1,6 +1,7 @@
 package server.note;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import server.categories.Category;
 import server.categories.MediaType;
@@ -30,7 +31,9 @@ public class Product extends Note {
 
     public Entity getOwner() { return owner; }
     public Product setOwner(Entity newOwner) { owner = newOwner; return this; }
+    @JsonProperty("type")
     public Category getType() { return type; }
+    @JsonIgnore
     public Product setType(Category type) {
         this.type = type;
         if (categories.contains(type)) {
@@ -42,11 +45,11 @@ public class Product extends Note {
         }
         return this;
     }
-    @JsonIgnore
+
+    @JsonIgnore    // Note that this JSON annotation is required for successful deserialization
     public Product setType(MediaType type) { setType(Category.of(type)); return this; }
     public Price getPrice() { return productPrice; }
     public Product setPrice(Price productPrice) { this.productPrice = productPrice; return this; }
-    @JsonIgnore
     public Product setPrice(double price) { this.productPrice = new Price(price); return this; }
 
 /*
