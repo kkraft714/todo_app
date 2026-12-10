@@ -12,6 +12,8 @@ public class Entity extends Note {
     // ToDo: Support String customType for user-defined types (e.g. like "Band", "Author", "Client", etc.)?
     // ToDo: Should EntityType extend InternalCategory?
     public enum EntityType { PERSON, BUSINESS, ORGANIZATION, NON_PROFIT, ARTIST };
+    // ToDo: Need to decide whether this should be immutable and remove it from the DTO if so
+    // @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private EntityType type;
 
     public Entity(String name, String description, EntityType type) {

@@ -31,4 +31,5 @@ public class Phone {
 
     @Override
     public int hashCode() { return Objects.hash(number, type); }
+    // ToDo: Add toString()?
 }

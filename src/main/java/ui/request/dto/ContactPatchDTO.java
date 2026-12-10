@@ -1,7 +1,6 @@
 package ui.request.dto;
 
 import server.element.*;
-import server.note.Entity.EntityType;
 
 import java.util.List;
 

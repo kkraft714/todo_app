@@ -222,7 +222,7 @@ public class DBSanityTest extends DBTestBase {
         String newDescription = "New note description";
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
         assertNotNull(fetchedNote, "Note added to DB");
-        fetchedNote.setName(newNoteName).setDescription(newDescription).isCompleted();
+        fetchedNote.setName(newNoteName).setDescription(newDescription).markCompleted();
         fetchedNote = commitNoteToDB(fetchedNote);
         assertEquals(newNoteName, fetchedNote.getName(), "Updated Note name");
         assertEquals(newDescription, fetchedNote.getDescription(), "Updated Note description");

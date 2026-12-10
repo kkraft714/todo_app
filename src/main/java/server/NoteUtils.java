@@ -1,8 +1,6 @@
 package server;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.PropertyAccessor;
+import com.fasterxml.jackson.annotation.*;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
@@ -62,6 +60,8 @@ public class NoteUtils {
         // For now I am ignoring null values and unknown properties for patch requests
         mapper.setDefaultPropertyInclusion(JsonInclude.Value.construct(
                 JsonInclude.Include.NON_NULL, JsonInclude.Include.NON_NULL));
+        // This suggestion from PR review causes the readerForUpdating() call to fail
+        // mapper.setDefaultSetterInfo(JsonSetter.Value.forValueNulls(Nulls.SKIP));
         mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         // ToDo: Move DeserializationProblemHandler to a separate method?
         mapper.addHandler(new DeserializationProblemHandler() {
@@ -69,7 +69,8 @@ public class NoteUtils {
             public boolean handleUnknownProperty(DeserializationContext ctxt, JsonParser p,
                         JsonDeserializer<?> deserializer, Object beanOrClass, String propertyName) {
                 LOG.warn("Jackson Dropped Key: '{}' was found in JSON but could not map to target class '{}'",
-                        propertyName, beanOrClass.getClass().getSimpleName());
+                        propertyName, beanOrClass instanceof Class<?> c ?
+                                c.getSimpleName() : beanOrClass.getClass().getSimpleName());
                 return false;    // Keep parsing the rest of the payload normally
             }
         });

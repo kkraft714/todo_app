@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
-import com.fasterxml.jackson.annotation.*;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Embeddable;
 
 /**
@@ -17,7 +18,6 @@ public class Price {
 
     protected Price() { }   // No-arg constructor required by Hibernate
 
-    // @JsonCreator
     public Price(BigDecimal itemPrice) { this.price = itemPrice.setScale(2, RoundingMode.HALF_DOWN); }
     public Price(double itemPrice) { this(BigDecimal.valueOf(itemPrice).setScale(2, RoundingMode.HALF_DOWN)); }
 

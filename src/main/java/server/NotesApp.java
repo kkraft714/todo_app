@@ -1,6 +1,8 @@
 package server;
 
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import server.note.*;
 
 import io.javalin.Javalin;
@@ -49,8 +51,12 @@ public class NotesApp {
                     patch("/{id}", ctx -> {
                         NoteBase originalNote = getNoteFromDB(ctx);
                         NoteBase updatedNote = updateNote(originalNote, ctx.body());
-                        // commitNoteToDB(updatedNote);
                         ctx.json(updatedNote);
+                    });
+                    delete("/{id}", ctx -> {
+                        NoteBase noteToDelete = getNoteFromDB(ctx);
+                        removeNoteFromDB(noteToDelete);
+                        ctx.status(HttpStatus.NO_CONTENT);
                     });
                 });
             });
@@ -68,6 +74,7 @@ public class NotesApp {
         NoteBase note = retrieveNoteFromDB(id);
         if (note == null) {
             ctx.status(404);
+            throw new NotFoundResponse("Failed to find note with ID " + id);
         }
         return note;
     }

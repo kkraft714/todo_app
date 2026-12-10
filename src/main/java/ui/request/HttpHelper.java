@@ -5,7 +5,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import server.note.NoteBase;
 import ui.request.dto.NoteBasePatchDTO;
@@ -82,7 +81,8 @@ public class HttpHelper {
     public static HttpResponse<String> sendRequest(RequestBuilder builder) { return sendRequest(builder, null); }
 
     public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
-    
+
+    // ToDo: PR review says I should move this to NoteUtils (but that seems like a weird place for it)?
     public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
         try {
             mapper.readerForUpdating(note).readValue(jsonPatch);
@@ -90,7 +90,12 @@ public class HttpHelper {
             LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
             return commitNoteToDB(note);
         } catch (Exception e) {
-            throw new RuntimeException("Failed to update note " + note.getId() + " with JSON patch: " + jsonPatch, e);
+            if (note != null) {
+                throw new RuntimeException("Failed to update note " + note.getId() + " with JSON patch: " + jsonPatch, e);
+            }
+            else {
+                throw new RuntimeException("Unable to update null Note with JSON patch: " + jsonPatch, e);
+            }
         }
     }
 

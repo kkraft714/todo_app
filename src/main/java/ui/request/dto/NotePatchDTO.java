@@ -4,11 +4,10 @@ import server.note.*;
 
 import java.util.List;
 
-public class NotePatchDTO extends NoteBasePatchDTO {
-    // public NotePatchDTO() { super(); }
+public class NotePatchDTO<T extends NotePatchDTO<T>> extends NoteBasePatchDTO<T> {
     public List<NoteBase> childNotes;
     public List<Link> links;
 
-    public NotePatchDTO withChildNotes(List<NoteBase> childNotes) { this.childNotes = childNotes; return this; }
-    public NotePatchDTO withLinks(List<Link> links) { this.links = links; return this; }
+    public T withChildNotes(List<NoteBase> childNotes) { this.childNotes = childNotes; return self(); }
+    public T withLinks(List<Link> links) { this.links = links; return self(); }
 }

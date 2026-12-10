@@ -33,7 +33,6 @@ public class Product extends Note {
     public Product setOwner(Entity newOwner) { owner = newOwner; return this; }
     @JsonProperty("type")
     public Category getType() { return type; }
-    @JsonIgnore
     public Product setType(Category type) {
         this.type = type;
         if (categories.contains(type)) {

@@ -8,6 +8,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.Objects;
 
 /**
  * Represents a web link.
@@ -44,6 +45,16 @@ public class Link extends NoteBase {
   // ToDo: Add testLink() and set broken = true if it can't be accessed?
   public boolean isBroken() { return broken; }
   public void setBroken(boolean value) { broken = value; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof Link l)) return false;
+    return Objects.equals(linkURL, l.getUrl()) && Objects.equals(broken, l.isBroken());
+  }
+
+  @Override
+  public int hashCode() { return Objects.hash(linkURL, broken); }
 
   @Override
   public String toString() {

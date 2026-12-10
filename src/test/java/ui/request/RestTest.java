@@ -157,6 +157,7 @@ public class RestTest extends DBTestBase {
         HttpResponse<String> getResponse
                 = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + locationHeader), null);
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
+        // ToDo: Test for Note ID instead or as well?
         assertTrue(getResponse.body().contains(note.getName()), "Response body contains note name " + note.getName());
         T savedNote = deserializeFromJson(postResponse.body(), (Class<T>)note.getClass());
         LOG.debug("POST response: {}", postResponse.body());
@@ -170,9 +171,9 @@ public class RestTest extends DBTestBase {
         String newNoteName = "New note name";
         String newDescription = "New note description";
         NoteBase originalNote = commitNoteToDB(getSimpleNote());
-        NoteBasePatchDTO patchDTO = new NoteBasePatchDTO().withName(newNoteName).withDescription(newDescription)
-                .isCompleted();
-        NoteBase patchedNote = testPatchAndDeserializeNote(originalNote, patchDTO);
+        NoteBasePatchDTO<?> patchDTO = new NoteBasePatchDTO<>().withName(newNoteName).withDescription(newDescription)
+                .markCompleted();
+        NoteBase patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(newNoteName, patchedNote.getName(), "Patched Note name");
         assertEquals(newDescription, patchedNote.getDescription(), "Patched Note description");
         assertTrue(patchedNote.getCompleted(), "Patched Note completion status");
@@ -182,16 +183,17 @@ public class RestTest extends DBTestBase {
     public void patchNoteWithChild() {
         Note originalNote = commitNoteToDB(getTestNote());
         NotePatchDTO patchDTO = new NotePatchDTO().withChildNotes(List.of(getSimpleNote()));
-        Note patchedNote = testPatchAndDeserializeNote(originalNote, patchDTO);
+        Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(1, patchedNote.getChildNotes().size(), "Number of child notes");
     }
 
     @Test
     public void patchNoteWithLink() {
         Note originalNote = commitNoteToDB(getTestNote());
-        NotePatchDTO patchDTO = new NotePatchDTO().withLinks(List.of(getGoogleLink()));
-        Note patchedNote = testPatchAndDeserializeNote(originalNote, patchDTO);
-        assertEquals(1, patchedNote.getLinks().size(), "Number of links");
+        Link newLink = getGoogleLink();
+        NotePatchDTO patchDTO = new NotePatchDTO().withLinks(List.of(newLink));
+        Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
+        assertEquals(newLink, patchedNote.getLinks().getFirst(), "Updated Note link");
     }
 
     @Test
@@ -201,7 +203,9 @@ public class RestTest extends DBTestBase {
         Contact originalContact = commitNoteToDB(getTestPerson());
         ContactPatchDTO patchDTO = new ContactPatchDTO().withFirstName(newFirstName).withLastName(newLastName)
                 .withAddresses(List.of(testAddress)).withPhoneNumbers(List.of(testPhone)).withEmails(List.of(testEmail));
-        Contact patchedContact = testPatchAndDeserializeNote(originalContact, patchDTO);
+        Contact patchedContact = testPatchDeserializeAndGetNote(originalContact, patchDTO);
+        // ToDo: JSON deserialization fails to update the Contact name
+        System.out.println("Updated Contact name: " + patchedContact.getName());
         assertNotNull(patchedContact.getName(), "Patched Contact name");
         assertEquals(newFirstName, patchedContact.getFirstName(), "Patched Contact first name");
         assertEquals(newLastName, patchedContact.getLastName(), "Patched Contact last name");
@@ -216,8 +220,10 @@ public class RestTest extends DBTestBase {
         Category newCategory = Category.of("New type");
         Price newPrice = new Price(19.99);
         ProductPatchDTO patchDTO = new ProductPatchDTO().withType(newCategory).withPrice(newPrice.getPrice());
-        Product patchedProduct = testPatchAndDeserializeNote(originalProduct, patchDTO);
+        Product patchedProduct = testPatchDeserializeAndGetNote(originalProduct, patchDTO);
         assertEquals(newCategory, patchedProduct.getType(), "Patched Product type");
+        assertTrue(patchedProduct.getCategories().contains(newCategory),
+                "Patched Product categories contain new category: " + newCategory);
         assertEquals(newPrice, patchedProduct.getPrice(), "Patched Product price");
     }
 
@@ -226,20 +232,30 @@ public class RestTest extends DBTestBase {
         ScheduleItem originalScheduleItem = commitNoteToDB(getTestScheduleItem());
         LocalDateTime newDate = ScheduleItem.convertToDate("1961-07-06 00:00:00 AM");
         ScheduleItem.CompletionStatus newStatus = ScheduleItem.CompletionStatus.CANCELED;
-        ScheduleItemPatchDTO patchDTO = new ScheduleItemPatchDTO().withDate(newDate).withStatus(newStatus);
-        ScheduleItem patchedScheduleItem = testPatchAndDeserializeNote(originalScheduleItem, patchDTO);
+        ScheduleItemPatchDTO patchDTO = new ScheduleItemPatchDTO().withDate(newDate).withStatus(newStatus)
+                .markCompleted();
+        ScheduleItem patchedScheduleItem = testPatchDeserializeAndGetNote(originalScheduleItem, patchDTO);
         assertEquals(newDate, patchedScheduleItem.getDate(), "Patched Schedule item date");
         assertEquals(newStatus, patchedScheduleItem.getStatus(), "Patched Schedule item status");
+        assertTrue(patchedScheduleItem.getCompleted(), "Patched Schedule item is completed");
     }
 
     // ToDo:
     //  - Test updating parent (i.e. moving a note)
-    //  - Test updating a Link (or should they be immutable?)
+    //  - Test updating a Link (change broken to true)
+    //  - Negative tests for 404 on GET/PATCH
+
     @SuppressWarnings("unchecked")
-    private <T extends NoteBase, D extends NoteBasePatchDTO> T testPatchAndDeserializeNote(T note, D patchDTO) {
+    private <T extends NoteBase, D extends NoteBasePatchDTO<?>> T testPatchDeserializeAndGetNote(T note, D patchDTO) {
         HttpResponse<String> patchResponse = sendRequest(new RequestBuilder(HttpMethod.PATCH,
                 BASE_TEST_URL + "/notes/" + note.getId()).body(patchDTO));
         assertEquals(200, patchResponse.statusCode(), "HTTP response status for PATCH");
+        HttpResponse<String> getResponse
+                = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + "/api/notes/" + note.getId()), null);
+        assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
+        if (patchDTO.name != null) {
+            assertTrue(getResponse.body().contains(patchDTO.name), "Response body contains note name " + patchDTO.name);
+        }
         return deserializeFromJson(patchResponse.body(), (Class<T>)note.getClass());
     }
 }

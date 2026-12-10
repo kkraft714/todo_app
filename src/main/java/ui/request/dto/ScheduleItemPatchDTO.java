@@ -4,7 +4,7 @@ import server.note.ScheduleItem.CompletionStatus;
 
 import java.time.LocalDateTime;
 
-public class ScheduleItemPatchDTO extends NotePatchDTO {
+public class ScheduleItemPatchDTO extends NotePatchDTO<ScheduleItemPatchDTO> {
     public LocalDateTime date;
     public CompletionStatus status;
 
