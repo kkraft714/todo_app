@@ -5,14 +5,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import server.note.NoteBase;
+import ui.request.dto.NoteBasePatchDTO;
 
 import static server.NoteUtils.*;
+import static server.database.HibernateUtil.commitNoteToDB;
 
 // ToDo: Note sure what to call this (ApiHelper? HttpUtil? RequestUtil?)
 public class HttpHelper {
@@ -80,14 +78,33 @@ public class HttpHelper {
         return sendRequest(builder.build(), handler != null ? handler : new ResponseHandler());
     }
 
-    public static ObjectMapper getObjectMapperWithTimeModule() {; return configureObjectMapper(new ObjectMapper()); }
+    public static HttpResponse<String> sendRequest(RequestBuilder builder) { return sendRequest(builder, null); }
 
-    public static ObjectMapper configureObjectMapper(ObjectMapper mapper) {
-        // Required for handling LocalDateTime fields
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
-        return mapper;
+    public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
+
+    // ToDo: PR review says I should move this to NoteUtils (but that seems like a weird place for it)?
+    public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
+        try {
+            mapper.readerForUpdating(note).readValue(jsonPatch);
+            // ToDo: Log serialized Note instead?
+            LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
+            return commitNoteToDB(note);
+        } catch (Exception e) {
+            if (note != null) {
+                throw new RuntimeException("Failed to update note " + note.getId() + " with JSON patch: " + jsonPatch, e);
+            }
+            else {
+                throw new RuntimeException("Unable to update null Note with JSON patch: " + jsonPatch, e);
+            }
+        }
+    }
+
+    public static <T extends NoteBasePatchDTO> String serializePatchDTO(T patchDTO) {
+        try {
+            return mapper.writeValueAsString(patchDTO);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to serialize patch DTO to JSON: " + patchDTO.toString(), e);
+        }
     }
 
     public static <T extends NoteBase> String serializeToJson(T note) {

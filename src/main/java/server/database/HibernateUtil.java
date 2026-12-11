@@ -174,7 +174,8 @@ public class HibernateUtil {
 
     public static List<NoteBase> retrieveNotesForCategory(Category cat) {
         return trxMgr.runTransaction(session -> {
-            return session.createQuery("SELECT N FROM NoteBase N JOIN N.categories c WHERE c.name = :name", NoteBase.class)
+            return session.createQuery(
+                    "SELECT DISTINCT N FROM NoteBase N JOIN N.categories c WHERE c.name = :name", NoteBase.class)
                     .setParameter("name", cat.getName()).getResultStream().collect(Collectors.toList());
         });
     }

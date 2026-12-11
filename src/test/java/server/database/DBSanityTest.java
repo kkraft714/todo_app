@@ -215,30 +215,32 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(expectedCount, fetchedNotes.size(), "Number of notes created");
     }
 
+    // Note: I don't have an update test for Entity because the type field is intended to be final
     @Test
     public void updateSimpleNote() {
         String newNoteName = "New note name";
         String newDescription = "New note description";
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
         assertNotNull(fetchedNote, "Note added to DB");
-        fetchedNote.setName(newNoteName).setDescription(newDescription).setCompleted();
+        fetchedNote.setName(newNoteName).setDescription(newDescription).markCompleted();
         fetchedNote = commitNoteToDB(fetchedNote);
         assertEquals(newNoteName, fetchedNote.getName(), "Updated Note name");
         assertEquals(newDescription, fetchedNote.getDescription(), "Updated Note description");
-        assertTrue(fetchedNote.isCompleted(), "Updated Note completion status");
+        assertTrue(fetchedNote.getCompleted(), "Updated Note completion status");
     }
+
+    // ToDo: Add a test for Note type (or is updateChildNotes() sufficient)?
 
     @Test
     public void updateProduct() {
         Product fetchedNote = commitNoteToDB(getTestProduct());
         assertNotNull(fetchedNote, "Note added to DB");
         Category newProductType = Category.of("New type");
-        Entity newProductOwner = new Entity("New owner name", "", Entity.EntityType.PERSON);
         Price newProductPrice = new Price(19.99);
-        fetchedNote.setType(newProductType).setOwner(newProductOwner).setPrice(newProductPrice);
+        fetchedNote.setType(newProductType).setOwner(testOwner).setPrice(newProductPrice);
         fetchedNote = commitNoteToDB(fetchedNote);
         assertEquals(newProductType, fetchedNote.getType(), "Product type");
-        assertEquals(newProductOwner.getName(), fetchedNote.getOwner().getName(), "Product owner");
+        assertEquals(testOwner.getName(), fetchedNote.getOwner().getName(), "Product owner");
         assertEquals(newProductPrice, fetchedNote.getPrice(), "Product price");
     }
 
@@ -297,9 +299,7 @@ public class DBSanityTest extends DBTestBase {
     public void updateBusinessAddressPhoneAndEmail() {
         Contact fetchedNote = commitNoteToDB(Contact.newBusiness("Company1", "New Company"));
         assertContactHasExpectedNumberOfAddressesPhoneNumbersAndEmails(0, fetchedNote);
-        fetchedNote.addAddress(new Address().setAddress1("123 4th St.").setCity("Menlo Park"));
-        fetchedNote.addPhoneNumber("775-3433", Phone.PhoneType.HOME);
-        fetchedNote.addEmail("user1@gmail.com", Email.EmailType.PERSONAL);
+        fetchedNote.addAddress(testAddress).addPhoneNumber(testPhone).addEmail(testEmail);
         fetchedNote = commitNoteToDB(fetchedNote);
         assertContactHasExpectedNumberOfAddressesPhoneNumbersAndEmails(1, fetchedNote);
         fetchedNote.getAddresses().removeFirst();
@@ -310,6 +310,8 @@ public class DBSanityTest extends DBTestBase {
     }
 
     // Todo: Update tests:
+    //  - Test updating a Contact
+    //  - Test updating a Link (or are they intended to be final?)
     //  - Test adding child notes at index?
 
     @Test

@@ -30,9 +30,9 @@ public class Contact extends Entity {
 
     // ToDo: Should type be final or do we need a setter?
     public String getFirstName() { return firstName; }
-    public Contact setFirstName(String firstName) { this.firstName = firstName; return this; }
+    public Contact setFirstName(String newFirstName) { return setContactName(newFirstName, lastName); }
     public String getLastName() { return lastName; }
-    public Contact setLastName(String lastName) { this.lastName = lastName; return this; }
+    public Contact setLastName(String newLastName) { return setContactName(firstName, newLastName); }
     public Contact setContactName(String firstName, String lastName) {
         validateFirstNameOrLastNameIsSet(firstName, lastName);
         this.firstName = firstName;
