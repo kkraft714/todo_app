@@ -215,7 +215,7 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(expectedCount, fetchedNotes.size(), "Number of notes created");
     }
 
-    // Note: I don't have an update test for Entity because the type field is intended to be final
+    // Note: I don't have an update test for Entity because the type field may end up being final
     @Test
     public void updateSimpleNote() {
         String newNoteName = "New note name";
@@ -226,7 +226,7 @@ public class DBSanityTest extends DBTestBase {
         fetchedNote = commitNoteToDB(fetchedNote);
         assertEquals(newNoteName, fetchedNote.getName(), "Updated Note name");
         assertEquals(newDescription, fetchedNote.getDescription(), "Updated Note description");
-        assertTrue(fetchedNote.getCompleted(), "Updated Note completion status");
+        assertTrue(fetchedNote.isCompleted(), "Updated Note completion status");
     }
 
     // ToDo: Add a test for Note type (or is updateChildNotes() sufficient)?
@@ -353,7 +353,6 @@ public class DBSanityTest extends DBTestBase {
         removeNoteFromDB(fetchedNote);
         assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
     }
-
 
     @Test
     public void removeNoteWithCategoriesFromDB() {

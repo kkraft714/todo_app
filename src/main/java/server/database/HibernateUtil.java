@@ -22,6 +22,7 @@ public class HibernateUtil {
 
     public static void initializeProductionTransactionManager() { getSessionFactory(false); }
 
+    // ToDo: Rename this to initializeTransactionManager()?
     protected static SessionFactory getSessionFactory(boolean isTest) {
         MetadataSources sources = new MetadataSources(getServiceRegistry(isTest));
         // All @Entity classes must be included here (looks like I don't need to include @Embeddable classes)
@@ -152,23 +153,28 @@ public class HibernateUtil {
     }
 
     public static void removeNoteFromDB(NoteBase note) {
-        if (note == null || note.getId() == null) {
-            if (note == null) {
-                LOG.error("Note is null: Cannot remove from DB");
-            }
-            else {
-                LOG.error("Unable to remove Note that has not been saved to DB: '{}'", note.getName());
-            }
+        if (note == null) {
+            LOG.error("Note is null: Cannot remove from DB");
+        } else if (note.getId() == null) {
+            LOG.error("Unable to remove Note that has not been saved to DB: '{}'", note.getName());
+        } else {
+            removeNoteByID(note.getId().toString());
+        }
+    }
+
+    public static void removeNoteByID(String noteId) {
+        // ToDo: Confirm that Note ID String is numeric?
+        if (noteId == null) {
+            LOG.error("Note ID is null: Cannot remove from DB");
             return;
         }
         trxMgr.runTransaction(session -> {
-           NoteBase fetchedNote = session.find(NoteBase.class, note.getId());
-           if (fetchedNote != null) {
-               session.remove(fetchedNote);
-           }
-           else {
-               LOG.error("Unable to locate Note with ID {} for removal from DB", note.getId());
-           }
+            NoteBase fetchedNote = session.find(NoteBase.class, noteId);
+            if (fetchedNote != null) {
+                session.remove(fetchedNote);
+            }  else {
+                LOG.error("Unable to locate Note with ID {} for removal from DB", noteId);
+            }
         });
     }
 

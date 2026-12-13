@@ -38,9 +38,9 @@ import static server.database.HibernateUtil.*;
 public class NoteBase {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false, nullable = false)
-    // Can't add this (as suggested in PR review) without removing @JsonProperty("id"), which is required
-    // @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    @JsonProperty("id")     // This is required for Jackson to serialize the ID field
+    // Adding access = JsonProperty.Access.READ_ONLY causes unset IDs
+    // @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)   // This is required to serialize the ID field
+    @JsonProperty("id")
     private Long id;
     protected String name;
     protected String description;
@@ -96,7 +96,7 @@ public class NoteBase {
     public NoteBase addCategories(Set<Category> cats) { categories.addAll(cats); return this; }
     public NoteBase removeCategory(String cat) { categories.remove(Category.of(cat)); return this; }
     public LocalDateTime getDateCreated() { return dateCreated; }
-    public boolean getCompleted() { return completed != null && completed; }
+    public boolean isCompleted() { return completed != null && completed; }
     public NoteBase setCompleted(boolean isCompleted) { completed = isCompleted; return this; }
     public NoteBase markCompleted() { return setCompleted(true); }
     public Double getPosition() { return position; }

@@ -82,6 +82,7 @@ public class HttpHelper {
 
     public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
 
+    // ToDo: Looks like the updates don't currently preserve Note position
     // ToDo: PR review says I should move this to NoteUtils (but that seems like a weird place for it)?
     public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
         try {

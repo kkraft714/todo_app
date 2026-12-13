@@ -1,5 +1,6 @@
 package ui.request;
 
+import server.SearchCriteria;
 import server.categories.Category;
 import server.database.DBTestBase;
 import server.element.Price;
@@ -15,11 +16,11 @@ import static server.NoteUtils.LOG;
 import static server.NotesApp.initializeNotesApp;
 import static server.NoteTestHelper.*;
 import static ui.request.HttpHelper.*;
-import static ui.request.ResponseHandler.creationResponse;
+import static ui.request.ResponseHandler.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-// ToDo: Test Note with sub-links
-// ToDo: Add Contact test with Address, Phone, and, Email
+// ToDo: Test POST Note with sub-links
+// ToDo: Add Contact POST test with Address, Phone, and, Email
 // These tests mostly mimic the ones in DBSanityTest, but they invoke the DB calls via the REST API endpoints
 public class RestTest extends DBTestBase {
     private static final String SERVER_URL = "http://localhost:7000";
@@ -170,28 +171,28 @@ public class RestTest extends DBTestBase {
     public void patchSimpleNote() {
         String newNoteName = "New note name";
         String newDescription = "New note description";
-        NoteBase originalNote = commitNoteToDB(getSimpleNote());
+        NoteBase originalNote = testPostAndGetNote(getSimpleNote());
         NoteBasePatchDTO<?> patchDTO = new NoteBasePatchDTO<>().withName(newNoteName).withDescription(newDescription)
                 .markCompleted();
         NoteBase patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(newNoteName, patchedNote.getName(), "Patched Note name");
         assertEquals(newDescription, patchedNote.getDescription(), "Patched Note description");
-        assertTrue(patchedNote.getCompleted(), "Patched Note completion status");
+        assertTrue(patchedNote.isCompleted(), "Patched Note completion status");
     }
 
     @Test
     public void patchNoteWithChild() {
-        Note originalNote = commitNoteToDB(getTestNote());
-        NotePatchDTO patchDTO = new NotePatchDTO().withChildNotes(List.of(getSimpleNote()));
+        Note originalNote = testPostAndGetNote(getTestNote());
+        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withChildNotes(List.of(getSimpleNote()));
         Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(1, patchedNote.getChildNotes().size(), "Number of child notes");
     }
 
     @Test
     public void patchNoteWithLink() {
-        Note originalNote = commitNoteToDB(getTestNote());
+        Note originalNote = testPostAndGetNote(getTestNote());
         Link newLink = getGoogleLink();
-        NotePatchDTO patchDTO = new NotePatchDTO().withLinks(List.of(newLink));
+        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withLinks(List.of(newLink));
         Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(newLink, patchedNote.getLinks().getFirst(), "Updated Note link");
     }
@@ -200,12 +201,10 @@ public class RestTest extends DBTestBase {
     public void patchContact() {
         String newFirstName = "newFirst";
         String newLastName = "newLast";
-        Contact originalContact = commitNoteToDB(getTestPerson());
+        Contact originalContact = testPostAndGetNote(getTestPerson());
         ContactPatchDTO patchDTO = new ContactPatchDTO().withFirstName(newFirstName).withLastName(newLastName)
                 .withAddresses(List.of(testAddress)).withPhoneNumbers(List.of(testPhone)).withEmails(List.of(testEmail));
         Contact patchedContact = testPatchDeserializeAndGetNote(originalContact, patchDTO);
-        // ToDo: JSON deserialization fails to update the Contact name
-        System.out.println("Updated Contact name: " + patchedContact.getName());
         assertNotNull(patchedContact.getName(), "Patched Contact name");
         assertEquals(newFirstName, patchedContact.getFirstName(), "Patched Contact first name");
         assertEquals(newLastName, patchedContact.getLastName(), "Patched Contact last name");
@@ -214,9 +213,20 @@ public class RestTest extends DBTestBase {
         assertEquals(testEmail, patchedContact.getEmails().getFirst(), "Patched Contact email");
     }
 
+    // @Test
+    // ToDo: Currently a null check in Contact.setContactName() prevents this from working as specified below
+    public void unsetContactNameIsUpdatedBasedOnFirstAndLastName() {
+        String newFirstName = "newFirst";
+        String newLastName = "newLast";
+        Contact originalContact = testPostAndGetNote(getTestPerson());
+        ContactPatchDTO patchDTO = new ContactPatchDTO().withFirstName(newFirstName).withLastName(newLastName);
+        Contact patchedContact = testPatchDeserializeAndGetNote(originalContact, patchDTO);
+        assertEquals(newFirstName + " " + newLastName, patchedContact.getName(), "Patched Contact name");
+    }
+
     @Test
     public void patchProduct() {
-        Product originalProduct = commitNoteToDB(getTestProduct());
+        Product originalProduct = testPostAndGetNote(getTestProduct());
         Category newCategory = Category.of("New type");
         Price newPrice = new Price(19.99);
         ProductPatchDTO patchDTO = new ProductPatchDTO().withType(newCategory).withPrice(newPrice.getPrice());
@@ -229,7 +239,7 @@ public class RestTest extends DBTestBase {
 
     @Test
     public void patchScheduleItem() {
-        ScheduleItem originalScheduleItem = commitNoteToDB(getTestScheduleItem());
+        ScheduleItem originalScheduleItem = testPostAndGetNote(getTestScheduleItem());
         LocalDateTime newDate = ScheduleItem.convertToDate("1961-07-06 00:00:00 AM");
         ScheduleItem.CompletionStatus newStatus = ScheduleItem.CompletionStatus.CANCELED;
         ScheduleItemPatchDTO patchDTO = new ScheduleItemPatchDTO().withDate(newDate).withStatus(newStatus)
@@ -237,13 +247,17 @@ public class RestTest extends DBTestBase {
         ScheduleItem patchedScheduleItem = testPatchDeserializeAndGetNote(originalScheduleItem, patchDTO);
         assertEquals(newDate, patchedScheduleItem.getDate(), "Patched Schedule item date");
         assertEquals(newStatus, patchedScheduleItem.getStatus(), "Patched Schedule item status");
-        assertTrue(patchedScheduleItem.getCompleted(), "Patched Schedule item is completed");
+        assertTrue(patchedScheduleItem.isCompleted(), "Patched Schedule item is completed");
     }
 
     // ToDo:
+    //  - Test adding a child to a Note with a child
+    //  - Test updating child Note directly (by passing it's ID)
     //  - Test updating parent (i.e. moving a note)
-    //  - Test updating a Link (change broken to true)
-    //  - Negative tests for 404 on GET/PATCH
+    //  - Test updating a Link (update name, description, change broken to true)
+    //  - Test that position field is preserved during update
+    //  - Add negative tests for 404 on GET/PATCH
+    //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
 
     @SuppressWarnings("unchecked")
     private <T extends NoteBase, D extends NoteBasePatchDTO<?>> T testPatchDeserializeAndGetNote(T note, D patchDTO) {
@@ -251,11 +265,72 @@ public class RestTest extends DBTestBase {
                 BASE_TEST_URL + "/notes/" + note.getId()).body(patchDTO));
         assertEquals(200, patchResponse.statusCode(), "HTTP response status for PATCH");
         HttpResponse<String> getResponse
-                = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + "/api/notes/" + note.getId()), null);
+                = sendRequest(new RequestBuilder(HttpMethod.GET, BASE_TEST_URL + "/notes/" + note.getId()));
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
         if (patchDTO.name != null) {
             assertTrue(getResponse.body().contains(patchDTO.name), "Response body contains note name " + patchDTO.name);
         }
-        return deserializeFromJson(patchResponse.body(), (Class<T>)note.getClass());
+        return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
+    }
+
+    @Test
+    public void deleteOnlyNoteFromDB() {
+        Note testNote = testPostAndGetNote(getTestNote());
+        testDeleteNote(testNote);
+        assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+    }
+
+    @Test
+    public void deleteAllNotesFromDB() {
+        int numberOfNotes = 5;
+        List<NoteBase> notes = createTestNotes(numberOfNotes).stream().map(this::testPostAndGetNote).toList();
+        for (int i = 0; i < numberOfNotes; i++) {
+            testDeleteNote(notes.get(i));
+            assertEquals(numberOfNotes - i - 1, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+        }
+    }
+
+    @Test
+    public void deletingNoteRemovesChildNotes() {
+        // ToDo: Create addChildren() test helper method?
+        Note testNote = getTestNote();
+        createTestNotes(3).forEach(testNote::addChildNote);
+        Note fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(4, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+        testDeleteNote(fetchedNote);
+        assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+    }
+
+    @Test
+    public void deletingNoteDeletesLinks() {
+        // ToDo: Create addChildren() test helper method?
+        Note testNote = getTestNote();
+        createFiveLinkTestBedOutOfPositionOrder().forEach(testNote::addLink);
+        Note fetchedNote = testPostAndGetNote(testNote);
+        assertEquals(6, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+        testDeleteNote(fetchedNote);
+        assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+    }
+
+    @Test
+    public void deleteNoteWithCategoriesFromDB() {
+        NoteBase fetchedNote = testPostAndGetNote(getSimpleNote().addCategories(testCategories));
+        assertEquals(testCategories.size(), retrieveCategoriesFromDB().size(), "Number of categories in DB");
+        SearchCriteria criteria = new SearchCriteria().setCategories(testCategories);
+        assertEquals(1, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
+        testDeleteNote(fetchedNote);
+        assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
+        assertEquals(0, retrieveCategoriesFromDB().size(), "Number of categories in DB");
+        assertEquals(0, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
+    }
+
+    private <T extends NoteBase> void testDeleteNote(T note) {
+        assertNotNull(note.getId(), "Node ID is not null");
+        HttpResponse<String> deleteResponse = sendRequest(new RequestBuilder(HttpMethod.DELETE,
+                BASE_TEST_URL + "/notes/" + note.getId()), deleteResponse());
+        assertEquals(204, deleteResponse.statusCode(), "HTTP response status for DELETE");
+        HttpResponse<String> getResponse = sendRequest(new RequestBuilder(HttpMethod.GET,
+                BASE_TEST_URL + "/notes/" + note.getId()), failedGetResponse());
+        assertEquals(404, getResponse.statusCode(), "HTTP response status for GET after DELETE");
     }
 }

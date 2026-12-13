@@ -1,6 +1,5 @@
 package server;
 
-import org.hibernate.SessionFactory;
 import server.categories.Category;
 import server.categories.MediaType;
 import server.database.HibernateUtil;
@@ -15,17 +14,17 @@ import static org.junit.jupiter.api.Assertions.*;
 import static server.note.Contact.*;
 
 public class NoteTestHelper extends HibernateUtil {
-    private static SessionFactory testSessionFactory;
     private static final Random rand = new Random();
 
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
     // ToDo: This should be temporary, for testing the UI communication layer
-    public static void initializeTestTransactionManager() { testSessionFactory = getSessionFactory(true); }
+    public static void initializeTestTransactionManager() { getSessionFactory(true); }
 
     // ToDo: Add null test for testSessionFactory? I could get rid of testSessionFactory if I didn't need this:
-    public static void resetTestDB() { testSessionFactory.getSchemaManager().truncateMappedObjects(); }
-    public static void closeTestSessionFactory() { if (testSessionFactory != null) { testSessionFactory.close(); }}
+    public static void resetTestDB() {
+        trxMgr.runTransaction(session -> {  session.createMutationQuery("DELETE FROM NoteBase").executeUpdate(); });
+    }
     public static void testDBConnection() {
         trxMgr.runTransaction(testSession -> {
             assertTrue(testSession.isOpen(), "Test session is open");
@@ -128,7 +127,7 @@ public class NoteTestHelper extends HibernateUtil {
     public static List<Link> createFiveLinkTestBedOutOfPositionOrder() {
         List<Link> links = new ArrayList<>();
         for (double position : new double[] {3.0, 5.0, 1.0, 4.0, 2.0}) {
-            Link newLink = getGoogleLink();
+            Link newLink = getTestLink();
             newLink.setPosition(position);   // Skip the automated position handling here
             links.add(newLink);
         }
@@ -209,6 +208,11 @@ public class NoteTestHelper extends HibernateUtil {
 
     public static User getTestUser() { return new User("Kevin Kraft"); }
 
+    private static int linkNumber = 1;
+    public static Link getTestLink() {
+        String linkName = "Link #" + linkNumber;
+        return new Link(linkName, "Description for " + linkName, "http://domain.com/" + linkNumber++);
+    }
     public static Link getGoogleLink() {
         return new Link("Google", null, "http://google.com");
     }

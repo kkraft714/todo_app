@@ -54,7 +54,7 @@ public class Link extends NoteBase {
   }
 
   @Override
-  public int hashCode() { return Objects.hash(linkURL, broken); }
+  public int hashCode() { return Objects.hash(name, description, linkURL, broken); }
 
   @Override
   public String toString() {

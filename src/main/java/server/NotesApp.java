@@ -3,6 +3,7 @@ package server;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import server.database.HibernateUtil;
 import server.note.*;
 
 import io.javalin.Javalin;
@@ -22,7 +23,7 @@ import static io.javalin.apibuilder.ApiBuilder.*;
 //   E.g. user-defined versus internal categories
 // ToDo: Add DEBUG logging (for exception context)
 // ToDo: Can (or should) this class be a static singleton (how would that work with Hibernate)?
-public class NotesApp {
+public class NotesApp extends HibernateUtil {
     // ToDo: Create one universal logger for the whole app?
     private static final Logger LOG = LogManager.getLogger(NotesApp.class);
 
@@ -35,12 +36,9 @@ public class NotesApp {
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
             });
-
             config.routes.apiBuilder(() -> {
                 path("/api/notes", () -> {
                     // ToDo: Does this return a 200 response by default?
-                    get("/{id}", ctx -> { ctx.json(getNoteFromDB(ctx)); });
-                    // path("/{id}/childnotes", () -> {});      // ToDo: Do I need this endpoint?
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
@@ -48,15 +46,20 @@ public class NotesApp {
                         ctx.header("Location", ctx.path() + "/" + savedNote.getId());
                         ctx.status(201).json(savedNote);
                     });
-                    patch("/{id}", ctx -> {
-                        NoteBase originalNote = getNoteFromDB(ctx);
-                        NoteBase updatedNote = updateNote(originalNote, ctx.body());
-                        ctx.json(updatedNote);
-                    });
-                    delete("/{id}", ctx -> {
-                        NoteBase noteToDelete = getNoteFromDB(ctx);
-                        removeNoteFromDB(noteToDelete);
-                        ctx.status(HttpStatus.NO_CONTENT);
+                    path("/{id}", () -> {
+                        get(ctx -> {
+                            ctx.json(getNoteFromDB(ctx));
+                        });
+                        patch(ctx -> {
+                            NoteBase originalNote = getNoteFromDB(ctx);
+                            NoteBase updatedNote = updateNote(originalNote, ctx.body());
+                            ctx.json(updatedNote);
+                        });
+                        delete(ctx -> {
+                            String id = ctx.pathParam("id");
+                            removeNoteByID(id);
+                            ctx.status(HttpStatus.NO_CONTENT);
+                        });
                     });
                 });
             });
