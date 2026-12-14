@@ -100,7 +100,7 @@ public class HttpHelper {
         }
     }
 
-    public static <T extends NoteBasePatchDTO> String serializePatchDTO(T patchDTO) {
+    public static <T extends NoteBasePatchDTO<?>> String serializePatchDTO(T patchDTO) {
         try {
             return mapper.writeValueAsString(patchDTO);
         } catch (Exception e) {

@@ -1,5 +1,6 @@
 package server.database;
 
+import io.javalin.http.NotFoundResponse;
 import server.SearchCriteria;
 import server.categories.Category;
 import server.note.*;
@@ -20,20 +21,16 @@ import static server.NoteUtils.*;
 public class HibernateUtil {
     protected static TransactionManager trxMgr;
 
-    public static void initializeProductionTransactionManager() { getSessionFactory(false); }
+    public static void initializeProductionTransactionManager() { initializeTransactionManager(false); }
 
-    // ToDo: Rename this to initializeTransactionManager()?
-    protected static SessionFactory getSessionFactory(boolean isTest) {
+    protected static void initializeTransactionManager(boolean isTest) {
         MetadataSources sources = new MetadataSources(getServiceRegistry(isTest));
         // All @Entity classes must be included here (looks like I don't need to include @Embeddable classes)
         for (Class<?> entity : new Class<?>[]{ User.class, NoteBase.class, Note.class, Entity.class, Contact.class,
                 Link.class, Product.class, ScheduleItem.class }) {
             sources.addAnnotatedClass(entity);
         }
-        Metadata metadata = sources.getMetadataBuilder().build();
-        SessionFactory factory = metadata.buildSessionFactory();
-        trxMgr = new TransactionManager(factory);
-        return factory;
+        trxMgr = new TransactionManager(sources.getMetadataBuilder().build().buildSessionFactory());
     }
 
     private static @NonNull StandardServiceRegistry getServiceRegistry(boolean isTestDB) {
@@ -152,11 +149,12 @@ public class HibernateUtil {
         return trxMgr.runTransaction(session -> { return session.merge(note); });
     }
 
+    // ToDo: Have a separate method for retrieving and validating the Note ID?
     public static void removeNoteFromDB(NoteBase note) {
         if (note == null) {
-            LOG.error("Note is null: Cannot remove from DB");
+            throw new NotFoundResponse("Note is null: Cannot remove from DB");
         } else if (note.getId() == null) {
-            LOG.error("Unable to remove Note that has not been saved to DB: '{}'", note.getName());
+            throw new NotFoundResponse("Unable to remove Note that has not been saved to DB: " + note.getName());
         } else {
             removeNoteByID(note.getId().toString());
         }
@@ -173,7 +171,7 @@ public class HibernateUtil {
             if (fetchedNote != null) {
                 session.remove(fetchedNote);
             }  else {
-                LOG.error("Unable to locate Note with ID {} for removal from DB", noteId);
+                throw new NotFoundResponse("Unable to locate Note with ID " + noteId + " for removal from DB");
             }
         });
     }

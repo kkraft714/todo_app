@@ -19,10 +19,10 @@ public class DBTestBase {
     public static final Entity testOwner = new Entity("New owner name", "", Entity.EntityType.PERSON);
 
     @BeforeAll
-    public static void setUpTestSessionFactory() { initializeTestTransactionManager(); }
+    public static void setUpTestTransactionManager() { initializeTestTransactionManager(); }
 
     @BeforeEach
-    public void initialize() {
+    public void initializeTest() {
         resetTestDB();
         // ToDo: May not need this?
         testUser = getTestUser();
@@ -30,8 +30,5 @@ public class DBTestBase {
     }
 
     @AfterEach
-    public void testCleanup() {
-        // ToDo: Do I need to clean up testSessionFactory here (currently done in @AfterAll)?
-        resetNoteNumber();
-    }
+    public void testCleanup() { resetNoteNumber(); }
 }

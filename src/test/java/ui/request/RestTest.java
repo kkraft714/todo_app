@@ -154,17 +154,16 @@ public class RestTest extends DBTestBase {
                 BASE_TEST_URL + "/notes").body(serializeToJson(note)), creationResponse());
         assertEquals(201, postResponse.statusCode(), "HTTP response status for POST");
         String locationHeader = postResponse.headers().firstValue("Location").orElse(null);
+        LOG.debug("POST response: {}", postResponse.body());
         assertNotNull(locationHeader, "Location header in POST response");
         HttpResponse<String> getResponse
                 = sendRequest(new RequestBuilder(HttpMethod.GET, SERVER_URL + locationHeader), null);
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
-        // ToDo: Test for Note ID instead or as well?
         assertTrue(getResponse.body().contains(note.getName()), "Response body contains note name " + note.getName());
-        T savedNote = deserializeFromJson(postResponse.body(), (Class<T>)note.getClass());
-        LOG.debug("POST response: {}", postResponse.body());
+        T savedNote = deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
         assertNotNull(savedNote.getId(), "Saved note ID is set");
         assertTrue(getResponse.body().contains(savedNote.getId().toString()), "Response body contains note ID");
-        return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
+        return savedNote;
     }
 
     @Test
@@ -257,6 +256,7 @@ public class RestTest extends DBTestBase {
     //  - Test updating a Link (update name, description, change broken to true)
     //  - Test that position field is preserved during update
     //  - Add negative tests for 404 on GET/PATCH
+    //  - Add negative tests for deleting a nonexistent ID (404) and a non-numeric ID (400)
     //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
 
     @SuppressWarnings("unchecked")

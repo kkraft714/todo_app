@@ -3,7 +3,6 @@ package server;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
-import server.database.HibernateUtil;
 import server.note.*;
 
 import io.javalin.Javalin;
@@ -23,7 +22,7 @@ import static io.javalin.apibuilder.ApiBuilder.*;
 //   E.g. user-defined versus internal categories
 // ToDo: Add DEBUG logging (for exception context)
 // ToDo: Can (or should) this class be a static singleton (how would that work with Hibernate)?
-public class NotesApp extends HibernateUtil {
+public class NotesApp {
     // ToDo: Create one universal logger for the whole app?
     private static final Logger LOG = LogManager.getLogger(NotesApp.class);
 

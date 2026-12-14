@@ -40,6 +40,7 @@ public class NoteBase {
     @Column(name = "id", updatable = false, nullable = false)
     // Adding access = JsonProperty.Access.READ_ONLY causes unset IDs
     // @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)   // This is required to serialize the ID field
+    // @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @JsonProperty("id")
     private Long id;
     protected String name;
