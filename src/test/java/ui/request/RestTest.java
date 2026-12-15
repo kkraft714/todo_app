@@ -182,7 +182,8 @@ public class RestTest extends DBTestBase {
     @Test
     public void patchNoteWithChild() {
         Note originalNote = testPostAndGetNote(getTestNote());
-        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withChildNotes(List.of(getSimpleNote()));
+        NoteBasePatchDTO<?> childNoteDTO = NoteBasePatchDTO.initializeTestNote(getSimpleNote());
+        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withChildNotes(List.of(childNoteDTO));
         Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
         assertEquals(1, patchedNote.getChildNotes().size(), "Number of child notes");
     }

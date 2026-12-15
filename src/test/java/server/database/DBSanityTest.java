@@ -366,20 +366,20 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(0, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
     }
 
-    @Test
+    @Test()
     public void removeNoteThatIsNotInDB() {
-        removeNoteFromDB(getTestNote());
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(getTestNote()));
     }
 
     @Test
     public void removeNullNoteFromDB() {
-        removeNoteFromDB(null);
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(null));
     }
 
     @Test
     public void removeNoteThatHasAlreadyBeenRemovedFromDB() {
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
         removeNoteFromDB(fetchedNote);
-        removeNoteFromDB(fetchedNote);
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(fetchedNote));
     }
 }

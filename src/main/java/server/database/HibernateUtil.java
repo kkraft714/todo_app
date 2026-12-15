@@ -1,6 +1,5 @@
 package server.database;
 
-import io.javalin.http.NotFoundResponse;
 import server.SearchCriteria;
 import server.categories.Category;
 import server.note.*;
@@ -149,29 +148,26 @@ public class HibernateUtil {
         return trxMgr.runTransaction(session -> { return session.merge(note); });
     }
 
-    // ToDo: Have a separate method for retrieving and validating the Note ID?
     public static void removeNoteFromDB(NoteBase note) {
-        if (note == null) {
-            throw new NotFoundResponse("Note is null: Cannot remove from DB");
-        } else if (note.getId() == null) {
-            throw new NotFoundResponse("Unable to remove Note that has not been saved to DB: " + note.getName());
-        } else {
-            removeNoteByID(note.getId().toString());
+        validateNoteID(note);
+        removeNoteByID(note.getId());
+    }
+
+    // ToDo: Return Note ID?
+    private static void validateNoteID(NoteBase note) {
+        if (note == null || note.getId() == null) {
+            throw new IllegalArgumentException("Failed to validate ID: " + (note == null ? "(Note is null)"
+                    : "ID is null for Note '" + note.getName() + "'"));
         }
     }
 
-    public static void removeNoteByID(String noteId) {
-        // ToDo: Confirm that Note ID String is numeric?
-        if (noteId == null) {
-            LOG.error("Note ID is null: Cannot remove from DB");
-            return;
-        }
+    public static void removeNoteByID(Long noteId) {
         trxMgr.runTransaction(session -> {
             NoteBase fetchedNote = session.find(NoteBase.class, noteId);
             if (fetchedNote != null) {
                 session.remove(fetchedNote);
             }  else {
-                throw new NotFoundResponse("Unable to locate Note with ID " + noteId + " for removal from DB");
+                throw new IllegalArgumentException("Unable to locate Note with ID " + noteId + " for removal from DB");
             }
         });
     }

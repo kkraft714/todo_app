@@ -1,5 +1,6 @@
 package server;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -7,11 +8,10 @@ import server.note.*;
 
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
+import static server.NoteUtils.LOG;
 import static server.database.HibernateUtil.*;
-import static ui.request.HttpHelper.*;
+import static ui.request.HttpHelper.patchNote;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
 // ToDo: Convert this class to be the application entry point
@@ -23,14 +23,15 @@ import static io.javalin.apibuilder.ApiBuilder.*;
 // ToDo: Add DEBUG logging (for exception context)
 // ToDo: Can (or should) this class be a static singleton (how would that work with Hibernate)?
 public class NotesApp {
-    // ToDo: Create one universal logger for the whole app?
-    private static final Logger LOG = LogManager.getLogger(NotesApp.class);
 
     public NotesApp() {}
 
     public static Javalin initializeNotesApp() {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson().updateMapper(NoteUtils::configureObjectMapper));
+            config.jsonMapper(new JavalinJackson().updateMapper(mapper -> {
+                NoteUtils.configureObjectMapper(mapper);
+                mapper.addMixIn(NoteBase.class, ServerNoteBaseMixin.class);
+            }));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
@@ -55,7 +56,7 @@ public class NotesApp {
                             ctx.json(updatedNote);
                         });
                         delete(ctx -> {
-                            String id = ctx.pathParam("id");
+                            Long id = ctx.pathParamAsClass("id", Long.class).get();
                             removeNoteByID(id);
                             ctx.status(HttpStatus.NO_CONTENT);
                         });
@@ -79,5 +80,17 @@ public class NotesApp {
             throw new NotFoundResponse("Failed to find note with ID " + id);
         }
         return note;
+    }
+
+    public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
+        patchNote(note, jsonPatch);
+        // ToDo: Log updated Note instead?
+        LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
+        return commitNoteToDB(note);
+    }
+
+    private abstract static class ServerNoteBaseMixin {
+        @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)
+        Long id;
     }
 }
