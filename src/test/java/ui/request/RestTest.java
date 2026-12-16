@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 // These tests mostly mimic the ones in DBSanityTest, but they invoke the DB calls via the REST API endpoints
 public class RestTest extends DBTestBase {
     private static final String SERVER_URL = "http://localhost:7000";
-    private static final String BASE_TEST_URL = SERVER_URL + "/api";
+    private static final String NOTES_URL = SERVER_URL + "/api/notes/";
     private static Javalin application;
 
     @BeforeAll
@@ -40,7 +40,7 @@ public class RestTest extends DBTestBase {
     public void saveAndGetSimpleNote() {
         NoteBase note = commitNoteToDB(getSimpleNote());
         HttpResponse<String> response = sendRequest(new RequestBuilder(HttpMethod.GET,
-                BASE_TEST_URL + "/notes/" + note.getId()), null);    // Default ResponseHandler expects 200
+                NOTES_URL + note.getId()), null);    // Default ResponseHandler expects 200
         assertEquals(200, response.statusCode(), "HTTP response status");
         assertTrue(response.body().contains(note.getId().toString()), "Response body contains note ID");
         // System.out.println("Response body:\n" + response.body());
@@ -151,8 +151,7 @@ public class RestTest extends DBTestBase {
     @SuppressWarnings("unchecked")
     private <T extends NoteBase> T testPostAndGetNote(T note) {
         HttpResponse<String> postResponse = sendRequest(new RequestBuilder(HttpMethod.POST,
-                BASE_TEST_URL + "/notes").body(serializeToJson(note)), creationResponse());
-        assertEquals(201, postResponse.statusCode(), "HTTP response status for POST");
+                NOTES_URL).body(serializeToJson(note)), expectedStatus(201));
         String locationHeader = postResponse.headers().firstValue("Location").orElse(null);
         LOG.debug("POST response: {}", postResponse.body());
         assertNotNull(locationHeader, "Location header in POST response");
@@ -263,10 +262,9 @@ public class RestTest extends DBTestBase {
     @SuppressWarnings("unchecked")
     private <T extends NoteBase, D extends NoteBasePatchDTO<?>> T testPatchDeserializeAndGetNote(T note, D patchDTO) {
         HttpResponse<String> patchResponse = sendRequest(new RequestBuilder(HttpMethod.PATCH,
-                BASE_TEST_URL + "/notes/" + note.getId()).body(patchDTO));
+                NOTES_URL + note.getId()).body(patchDTO));
         assertEquals(200, patchResponse.statusCode(), "HTTP response status for PATCH");
-        HttpResponse<String> getResponse
-                = sendRequest(new RequestBuilder(HttpMethod.GET, BASE_TEST_URL + "/notes/" + note.getId()));
+        HttpResponse<String> getResponse = sendRequest(new RequestBuilder(HttpMethod.GET, NOTES_URL + note.getId()));
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
         if (patchDTO.name != null) {
             assertTrue(getResponse.body().contains(patchDTO.name), "Response body contains note name " + patchDTO.name);
@@ -314,7 +312,7 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void deleteNoteWithCategoriesFromDB() {
+    public void deleteNoteWithCategories() {
         NoteBase fetchedNote = testPostAndGetNote(getSimpleNote().addCategories(testCategories));
         assertEquals(testCategories.size(), retrieveCategoriesFromDB().size(), "Number of categories in DB");
         SearchCriteria criteria = new SearchCriteria().setCategories(testCategories);
@@ -325,13 +323,22 @@ public class RestTest extends DBTestBase {
         assertEquals(0, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
     }
 
+    @Test
+    public void deleteNoteWithMissingID() {
+        sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL), expectedStatus(404));
+    }
+
+    @Test
+    public void deleteNoteThatIsNotInDB() {
+        NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
+        removeNoteFromDB(fetchedNote);
+        sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL), expectedStatus(404));
+    }
+
     private <T extends NoteBase> void testDeleteNote(T note) {
         assertNotNull(note.getId(), "Node ID is not null");
-        HttpResponse<String> deleteResponse = sendRequest(new RequestBuilder(HttpMethod.DELETE,
-                BASE_TEST_URL + "/notes/" + note.getId()), deleteResponse());
-        assertEquals(204, deleteResponse.statusCode(), "HTTP response status for DELETE");
-        HttpResponse<String> getResponse = sendRequest(new RequestBuilder(HttpMethod.GET,
-                BASE_TEST_URL + "/notes/" + note.getId()), failedGetResponse());
-        assertEquals(404, getResponse.statusCode(), "HTTP response status for GET after DELETE");
+        // The expected status code is validated inside sendRequest()
+        sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL + note.getId()), expectedStatus(204));
+        sendRequest(new RequestBuilder(HttpMethod.GET, NOTES_URL + note.getId()), expectedStatus(404));
     }
 }

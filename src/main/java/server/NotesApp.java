@@ -11,7 +11,6 @@ import io.javalin.json.JavalinJackson;
 
 import static server.NoteUtils.LOG;
 import static server.database.HibernateUtil.*;
-import static ui.request.HttpHelper.patchNote;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
 // ToDo: Convert this class to be the application entry point
@@ -38,12 +37,11 @@ public class NotesApp {
             });
             config.routes.apiBuilder(() -> {
                 path("/api/notes", () -> {
-                    // ToDo: Does this return a 200 response by default?
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
                         // ToDo: Do I need some kind of error-checking here?
-                        ctx.header("Location", ctx.path() + "/" + savedNote.getId());
+                        ctx.header("Location", ctx.path() + savedNote.getId());
                         ctx.status(201).json(savedNote);
                     });
                     path("/{id}", () -> {
@@ -52,12 +50,16 @@ public class NotesApp {
                         });
                         patch(ctx -> {
                             NoteBase originalNote = getNoteFromDB(ctx);
-                            NoteBase updatedNote = updateNote(originalNote, ctx.body());
+                            NoteBase updatedNote = updateNote(originalNote, ctx);
                             ctx.json(updatedNote);
                         });
                         delete(ctx -> {
                             Long id = ctx.pathParamAsClass("id", Long.class).get();
-                            removeNoteByID(id);
+                            try {
+                                removeNoteByID(id);
+                            } catch (IllegalArgumentException ex) {
+                                throw new NotFoundResponse(ex.getMessage());
+                            }
                             ctx.status(HttpStatus.NO_CONTENT);
                         });
                     });
@@ -82,13 +84,20 @@ public class NotesApp {
         return note;
     }
 
-    public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
-        patchNote(note, jsonPatch);
+    // ToDo: Looks like the updates don't currently preserve Note position
+    public static <T extends NoteBase> T updateNote(T note, Context ctx) {
+        try {
+            ((JavalinJackson)ctx.jsonMapper()).getMapper().readerForUpdating(note).readValue(ctx.body());
+        } catch (Exception ex) {
+            throw new RuntimeException("Failed to update " + (note == null ? " null note" : "note " + note.getId())
+                    + " with JSON patch: " + ctx.body(), ex);
+        }
         // ToDo: Log updated Note instead?
-        LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
+        LOG.debug("JSON patch string: {}\nUpdated Note: {}", ctx.body(), note.toString());
         return commitNoteToDB(note);
     }
 
+    // ToDo: Why not move this to configureObjectMapper() in NoteUtils?
     private abstract static class ServerNoteBaseMixin {
         @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)
         Long id;

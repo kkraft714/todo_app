@@ -14,6 +14,7 @@ import java.util.Set;
         @JsonSubTypes.Type(value = EntityPatchDTO.class, name = "ENTITY"),
         @JsonSubTypes.Type(value = ContactPatchDTO.class, name = "CONTACT"),
         @JsonSubTypes.Type(value = ProductPatchDTO.class, name = "PRODUCT"),
+        @JsonSubTypes.Type(value = LinkPatchDTO.class, name = "LINK"),
         @JsonSubTypes.Type(value = ScheduleItemPatchDTO.class, name = "SCHEDULE_ITEM")
 })
 public class NoteBasePatchDTO<T extends NoteBasePatchDTO<T>> {

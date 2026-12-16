@@ -19,6 +19,12 @@ public class NoteTestHelper extends HibernateUtil {
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
     public static void initializeTestTransactionManager() { initializeTransactionManager(true); }
+    public static void closeTestTransactionManager() {
+        if (trxMgr != null) {
+            trxMgr.closeSessionFactory();
+        }
+        trxMgr = null;   // Free up test connection pools
+    }
 
     public static void resetTestDB() {
         trxMgr.runTransaction(session -> { session.getSessionFactory().getSchemaManager().truncateMappedObjects(); });

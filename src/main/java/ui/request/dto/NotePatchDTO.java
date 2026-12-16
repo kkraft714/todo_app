@@ -2,7 +2,6 @@ package ui.request.dto;
 
 import server.note.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class NotePatchDTO<T extends NotePatchDTO<T>> extends NoteBasePatchDTO<T> {

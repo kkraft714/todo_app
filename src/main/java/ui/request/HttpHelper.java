@@ -82,17 +82,6 @@ public class HttpHelper {
 
     public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
 
-    // ToDo: Looks like the updates don't currently preserve Note position
-    public static <T extends NoteBase> void patchNote(T note, String jsonPatch) {
-        try {
-            mapper.readerForUpdating(note).readValue(jsonPatch);
-        } catch (Exception ex) {
-            throw new RuntimeException("Failed to update " + (note == null ? " null note" : "note " + note.getId())
-                    + " with JSON patch: " + jsonPatch, ex);
-        }
-
-    }
-
     public static <T extends NoteBasePatchDTO<?>> String serializePatchDTO(T patchDTO) {
         try {
             return mapper.writeValueAsString(patchDTO);

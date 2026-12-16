@@ -23,6 +23,7 @@ public class HibernateUtil {
     public static void initializeProductionTransactionManager() { initializeTransactionManager(false); }
 
     protected static void initializeTransactionManager(boolean isTest) {
+        if (trxMgr != null) { trxMgr.closeSessionFactory(); }
         MetadataSources sources = new MetadataSources(getServiceRegistry(isTest));
         // All @Entity classes must be included here (looks like I don't need to include @Embeddable classes)
         for (Class<?> entity : new Class<?>[]{ User.class, NoteBase.class, Note.class, Entity.class, Contact.class,
