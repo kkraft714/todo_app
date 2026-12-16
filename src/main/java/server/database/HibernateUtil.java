@@ -20,19 +20,16 @@ import static server.NoteUtils.*;
 public class HibernateUtil {
     protected static TransactionManager trxMgr;
 
-    public static void initializeProductionTransactionManager() { getSessionFactory(false); }
+    public static void initializeProductionTransactionManager() { initializeTransactionManager(false); }
 
-    protected static SessionFactory getSessionFactory(boolean isTest) {
+    protected static void initializeTransactionManager(boolean isTest) {
         MetadataSources sources = new MetadataSources(getServiceRegistry(isTest));
         // All @Entity classes must be included here (looks like I don't need to include @Embeddable classes)
         for (Class<?> entity : new Class<?>[]{ User.class, NoteBase.class, Note.class, Entity.class, Contact.class,
                 Link.class, Product.class, ScheduleItem.class }) {
             sources.addAnnotatedClass(entity);
         }
-        Metadata metadata = sources.getMetadataBuilder().build();
-        SessionFactory factory = metadata.buildSessionFactory();
-        trxMgr = new TransactionManager(factory);
-        return factory;
+        trxMgr = new TransactionManager(sources.getMetadataBuilder().build().buildSessionFactory());
     }
 
     private static @NonNull StandardServiceRegistry getServiceRegistry(boolean isTestDB) {
@@ -152,23 +149,26 @@ public class HibernateUtil {
     }
 
     public static void removeNoteFromDB(NoteBase note) {
+        validateNoteID(note);
+        removeNoteByID(note.getId());
+    }
+
+    // ToDo: Return Note ID?
+    private static void validateNoteID(NoteBase note) {
         if (note == null || note.getId() == null) {
-            if (note == null) {
-                LOG.error("Note is null: Cannot remove from DB");
-            }
-            else {
-                LOG.error("Unable to remove Note that has not been saved to DB: '{}'", note.getName());
-            }
-            return;
+            throw new IllegalArgumentException("Failed to validate ID: " + (note == null ? "(Note is null)"
+                    : "ID is null for Note '" + note.getName() + "'"));
         }
+    }
+
+    public static void removeNoteByID(Long noteId) {
         trxMgr.runTransaction(session -> {
-           NoteBase fetchedNote = session.find(NoteBase.class, note.getId());
-           if (fetchedNote != null) {
-               session.remove(fetchedNote);
-           }
-           else {
-               LOG.error("Unable to locate Note with ID {} for removal from DB", note.getId());
-           }
+            NoteBase fetchedNote = session.find(NoteBase.class, noteId);
+            if (fetchedNote != null) {
+                session.remove(fetchedNote);
+            }  else {
+                throw new IllegalArgumentException("Unable to locate Note with ID " + noteId + " for removal from DB");
+            }
         });
     }
 

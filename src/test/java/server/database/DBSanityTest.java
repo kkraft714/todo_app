@@ -215,7 +215,7 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(expectedCount, fetchedNotes.size(), "Number of notes created");
     }
 
-    // Note: I don't have an update test for Entity because the type field is intended to be final
+    // Note: I don't have an update test for Entity because the type field may end up being final
     @Test
     public void updateSimpleNote() {
         String newNoteName = "New note name";
@@ -226,7 +226,7 @@ public class DBSanityTest extends DBTestBase {
         fetchedNote = commitNoteToDB(fetchedNote);
         assertEquals(newNoteName, fetchedNote.getName(), "Updated Note name");
         assertEquals(newDescription, fetchedNote.getDescription(), "Updated Note description");
-        assertTrue(fetchedNote.getCompleted(), "Updated Note completion status");
+        assertTrue(fetchedNote.isCompleted(), "Updated Note completion status");
     }
 
     // ToDo: Add a test for Note type (or is updateChildNotes() sufficient)?
@@ -354,7 +354,6 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(0, retrieveAllNotesFromDB().size(), "Number of Notes in DB");
     }
 
-
     @Test
     public void removeNoteWithCategoriesFromDB() {
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote().addCategories(testCategories));
@@ -367,20 +366,20 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(0, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
     }
 
-    @Test
+    @Test()
     public void removeNoteThatIsNotInDB() {
-        removeNoteFromDB(getTestNote());
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(getTestNote()));
     }
 
     @Test
     public void removeNullNoteFromDB() {
-        removeNoteFromDB(null);
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(null));
     }
 
     @Test
     public void removeNoteThatHasAlreadyBeenRemovedFromDB() {
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
         removeNoteFromDB(fetchedNote);
-        removeNoteFromDB(fetchedNote);
+        assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(fetchedNote));
     }
 }

@@ -37,6 +37,7 @@ public class Contact extends Entity {
         validateFirstNameOrLastNameIsSet(firstName, lastName);
         this.firstName = firstName;
         this.lastName = lastName;
+        // ToDo: If I want this to act like a display name and be updated automatically I have to remove the null check
         // ToDo: Is this case even possible (since a name is required to create a Contact)?
         if (name == null || name.isEmpty()) {
             setName(firstName + " " + lastName);

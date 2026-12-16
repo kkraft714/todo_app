@@ -50,11 +50,12 @@ public class Link extends NoteBase {
   public boolean equals(Object o) {
     if (this == o) return true;
     if (!(o instanceof Link l)) return false;
-    return Objects.equals(linkURL, l.getUrl()) && Objects.equals(broken, l.isBroken());
+    return Objects.equals(name, l.getName()) && Objects.equals(description, l.getDescription())
+            && Objects.equals(linkURL, l.getUrl()) && Objects.equals(broken, l.isBroken());
   }
 
   @Override
-  public int hashCode() { return Objects.hash(linkURL, broken); }
+  public int hashCode() { return Objects.hash(name, description, linkURL, broken); }
 
   @Override
   public String toString() {

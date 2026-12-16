@@ -17,4 +17,6 @@ public class ResponseHandler {
     public boolean verboseMode() { return verboseMode; }
 
     public static ResponseHandler creationResponse() { return new ResponseHandler(201, 3, true); }
+    public static ResponseHandler failedGetResponse() { return new ResponseHandler(404, 3, true); }
+    public static ResponseHandler deleteResponse() { return new ResponseHandler(204, 3, true); }
 }

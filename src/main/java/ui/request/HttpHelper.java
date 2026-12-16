@@ -82,24 +82,18 @@ public class HttpHelper {
 
     public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
 
-    // ToDo: PR review says I should move this to NoteUtils (but that seems like a weird place for it)?
-    public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
+    // ToDo: Looks like the updates don't currently preserve Note position
+    public static <T extends NoteBase> void patchNote(T note, String jsonPatch) {
         try {
             mapper.readerForUpdating(note).readValue(jsonPatch);
-            // ToDo: Log serialized Note instead?
-            LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
-            return commitNoteToDB(note);
-        } catch (Exception e) {
-            if (note != null) {
-                throw new RuntimeException("Failed to update note " + note.getId() + " with JSON patch: " + jsonPatch, e);
-            }
-            else {
-                throw new RuntimeException("Unable to update null Note with JSON patch: " + jsonPatch, e);
-            }
+        } catch (Exception ex) {
+            throw new RuntimeException("Failed to update " + (note == null ? " null note" : "note " + note.getId())
+                    + " with JSON patch: " + jsonPatch, ex);
         }
+
     }
 
-    public static <T extends NoteBasePatchDTO> String serializePatchDTO(T patchDTO) {
+    public static <T extends NoteBasePatchDTO<?>> String serializePatchDTO(T patchDTO) {
         try {
             return mapper.writeValueAsString(patchDTO);
         } catch (Exception e) {

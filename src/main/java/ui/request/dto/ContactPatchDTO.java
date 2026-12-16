@@ -4,7 +4,7 @@ import server.element.*;
 
 import java.util.List;
 
-public class ContactPatchDTO extends EntityPatchDTO {
+public class ContactPatchDTO extends EntityPatchDTO<ContactPatchDTO> {
     public String firstName;
     public String lastName;
     public List<Address> addresses;
