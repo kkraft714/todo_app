@@ -1,9 +1,13 @@
 package server.note;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.persistence.*;
 import server.element.*;
 import java.util.ArrayList;
 import java.util.List;
+
+import static server.NoteUtils.isSet;
 
 // Includes Person, Company etc.
 // ToDo: Add list of email addresses (define Email class?)!
@@ -30,8 +34,10 @@ public class Contact extends Entity {
 
     // ToDo: Should type be final or do we need a setter?
     public String getFirstName() { return firstName; }
+    @JsonSetter(nulls = Nulls.SKIP)
     public Contact setFirstName(String newFirstName) { return setContactName(newFirstName, lastName); }
     public String getLastName() { return lastName; }
+    @JsonSetter(nulls = Nulls.SKIP)
     public Contact setLastName(String newLastName) { return setContactName(firstName, newLastName); }
     public Contact setContactName(String firstName, String lastName) {
         validateFirstNameOrLastNameIsSet(firstName, lastName);
@@ -62,7 +68,7 @@ public class Contact extends Entity {
     public Contact addPhoneNumber(Phone newPhone) { phoneNumbers.add(newPhone); return this; }
 
     public static void validateFirstNameOrLastNameIsSet(String firstName, String lastName) {
-        if ((firstName == null || firstName.isEmpty()) && (lastName == null || lastName.isEmpty())) {
+        if (!isSet(firstName) && !isSet(lastName)) {
             throw new IllegalArgumentException("At least one name is required for a contact");
         }
     }

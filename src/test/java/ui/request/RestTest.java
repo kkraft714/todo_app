@@ -5,7 +5,6 @@ import server.categories.Category;
 import server.database.DBTestBase;
 import server.element.Price;
 import server.note.*;
-import ui.request.dto.*;
 import org.junit.jupiter.api.*;
 import io.javalin.Javalin;
 import java.net.http.HttpResponse;
@@ -126,13 +125,14 @@ public class RestTest extends DBTestBase {
 
     @Test
     public void postAndGetNoteWithOneChildOfEachNoteType() {
+        // ToDo: Note that Link types are now routed to the links list (create a separate test))
         Note newNote = getTestNote().addChildNote(getSimpleNote()).addChildNote(getTestNote())
                 .addChildNote(getTestPerson()).addChildNote(getTestBusiness()).addChildNote(getTestProduct())
-                .addChildNote(getTestArtist()).addChildNote(getGoogleLink()).addChildNote(getTestScheduleItem());
+                .addChildNote(getTestArtist()).addChildNote(getTestScheduleItem());
         Note fetchedNote = testPostAndGetNote(newNote);
-        assertEquals(8, fetchedNote.getChildNotes().size(), "Number of child notes");
+        assertEquals(7, fetchedNote.getChildNotes().size(), "Number of child notes");
         List<Class<? extends NoteBase>> childTypes = List.of(NoteBase.class, Note.class, Contact.class,
-                Contact.class, Product.class, Entity.class, Link.class, ScheduleItem.class);
+                Contact.class, Product.class, Entity.class, ScheduleItem.class);
         for (int i = 0; i < childTypes.size(); i++) {
             assertEquals(childTypes.get(i), fetchedNote.getChildNotes().get(i).getClass(),
                     "Type for child #" + (i + 1));
@@ -166,50 +166,45 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void patchSimpleNote() {
+    public void updateSimpleNote() {
+        NoteBase originalNote = testPostAndGetNote(getSimpleNote());
         String newNoteName = "New note name";
         String newDescription = "New note description";
-        NoteBase originalNote = testPostAndGetNote(getSimpleNote());
-        NoteBasePatchDTO<?> patchDTO = new NoteBasePatchDTO<>().withName(newNoteName).withDescription(newDescription)
-                .markCompleted();
-        NoteBase patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
-        assertEquals(newNoteName, patchedNote.getName(), "Patched Note name");
-        assertEquals(newDescription, patchedNote.getDescription(), "Patched Note description");
-        assertTrue(patchedNote.isCompleted(), "Patched Note completion status");
+        NoteBase updatedNote = testPutAndGetNote(
+                originalNote.setName(newNoteName).setDescription(newDescription).markCompleted());
+        assertEquals(newNoteName, updatedNote.getName(), "Updated Note name");
+        assertEquals(newDescription, updatedNote.getDescription(), "Updated Note description");
+        assertTrue(updatedNote.isCompleted(), "Updated Note completion status");
     }
 
     @Test
     public void patchNoteWithChild() {
         Note originalNote = testPostAndGetNote(getTestNote());
-        NoteBasePatchDTO<?> childNoteDTO = NoteBasePatchDTO.initializeTestNote(getSimpleNote());
-        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withChildNotes(List.of(childNoteDTO));
-        Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
-        assertEquals(1, patchedNote.getChildNotes().size(), "Number of child notes");
+        Note updatedNote = testPutAndGetNote(originalNote.addChildNote(getSimpleNote()));
+        assertEquals(1, updatedNote.getChildNotes().size(), "Number of child notes");
     }
 
     @Test
     public void patchNoteWithLink() {
         Note originalNote = testPostAndGetNote(getTestNote());
         Link newLink = getGoogleLink();
-        NotePatchDTO<?> patchDTO = new NotePatchDTO<>().withLinks(List.of(newLink));
-        Note patchedNote = testPatchDeserializeAndGetNote(originalNote, patchDTO);
-        assertEquals(newLink, patchedNote.getLinks().getFirst(), "Updated Note link");
+        Note updatedNote = testPutAndGetNote(originalNote.addLink(newLink));
+        assertEquals(newLink, updatedNote.getLinks().getFirst(), "Updated Note link");
     }
 
     @Test
     public void patchContact() {
+        Contact originalContact = testPostAndGetNote(getTestPerson());
         String newFirstName = "newFirst";
         String newLastName = "newLast";
-        Contact originalContact = testPostAndGetNote(getTestPerson());
-        ContactPatchDTO patchDTO = new ContactPatchDTO().withFirstName(newFirstName).withLastName(newLastName)
-                .withAddresses(List.of(testAddress)).withPhoneNumbers(List.of(testPhone)).withEmails(List.of(testEmail));
-        Contact patchedContact = testPatchDeserializeAndGetNote(originalContact, patchDTO);
-        assertNotNull(patchedContact.getName(), "Patched Contact name");
-        assertEquals(newFirstName, patchedContact.getFirstName(), "Patched Contact first name");
-        assertEquals(newLastName, patchedContact.getLastName(), "Patched Contact last name");
-        assertEquals(testAddress, patchedContact.getAddresses().getFirst(), "Patched Contact address");
-        assertEquals(testPhone, patchedContact.getPhoneNumbers().getFirst(), "Patched Contact phone number");
-        assertEquals(testEmail, patchedContact.getEmails().getFirst(), "Patched Contact email");
+        Contact updatedContact = testPutAndGetNote(originalContact.setFirstName(newFirstName).setLastName(newLastName)
+                .addAddress(testAddress).addPhoneNumber(testPhone).addEmail(testEmail));
+        assertNotNull(updatedContact.getName(), "Patched Contact name");
+        assertEquals(newFirstName, updatedContact.getFirstName(), "Patched Contact first name");
+        assertEquals(newLastName, updatedContact.getLastName(), "Patched Contact last name");
+        assertEquals(testAddress, updatedContact.getAddresses().getFirst(), "Patched Contact address");
+        assertEquals(testPhone, updatedContact.getPhoneNumbers().getFirst(), "Patched Contact phone number");
+        assertEquals(testEmail, updatedContact.getEmails().getFirst(), "Patched Contact email");
     }
 
     // @Test
@@ -218,9 +213,8 @@ public class RestTest extends DBTestBase {
         String newFirstName = "newFirst";
         String newLastName = "newLast";
         Contact originalContact = testPostAndGetNote(getTestPerson());
-        ContactPatchDTO patchDTO = new ContactPatchDTO().withFirstName(newFirstName).withLastName(newLastName);
-        Contact patchedContact = testPatchDeserializeAndGetNote(originalContact, patchDTO);
-        assertEquals(newFirstName + " " + newLastName, patchedContact.getName(), "Patched Contact name");
+        Contact updatedContact = testPutAndGetNote(originalContact.setFirstName(newFirstName).setLastName(newLastName));
+        assertEquals(newFirstName + " " + newLastName, updatedContact.getName(), "Patched Contact name");
     }
 
     @Test
@@ -228,12 +222,11 @@ public class RestTest extends DBTestBase {
         Product originalProduct = testPostAndGetNote(getTestProduct());
         Category newCategory = Category.of("New type");
         Price newPrice = new Price(19.99);
-        ProductPatchDTO patchDTO = new ProductPatchDTO().withType(newCategory).withPrice(newPrice.getPrice());
-        Product patchedProduct = testPatchDeserializeAndGetNote(originalProduct, patchDTO);
-        assertEquals(newCategory, patchedProduct.getType(), "Patched Product type");
-        assertTrue(patchedProduct.getCategories().contains(newCategory),
+        Product updatedProduct = testPutAndGetNote(originalProduct.setType(newCategory).setPrice(newPrice));
+        assertEquals(newCategory, updatedProduct.getType(), "Patched Product type");
+        assertTrue(updatedProduct.getCategories().contains(newCategory),
                 "Patched Product categories contain new category: " + newCategory);
-        assertEquals(newPrice, patchedProduct.getPrice(), "Patched Product price");
+        assertEquals(newPrice, updatedProduct.getPrice(), "Patched Product price");
     }
 
     @Test
@@ -241,12 +234,10 @@ public class RestTest extends DBTestBase {
         ScheduleItem originalScheduleItem = testPostAndGetNote(getTestScheduleItem());
         LocalDateTime newDate = ScheduleItem.convertToDate("1961-07-06 00:00:00 AM");
         ScheduleItem.CompletionStatus newStatus = ScheduleItem.CompletionStatus.CANCELED;
-        ScheduleItemPatchDTO patchDTO = new ScheduleItemPatchDTO().withDate(newDate).withStatus(newStatus)
-                .markCompleted();
-        ScheduleItem patchedScheduleItem = testPatchDeserializeAndGetNote(originalScheduleItem, patchDTO);
-        assertEquals(newDate, patchedScheduleItem.getDate(), "Patched Schedule item date");
-        assertEquals(newStatus, patchedScheduleItem.getStatus(), "Patched Schedule item status");
-        assertTrue(patchedScheduleItem.isCompleted(), "Patched Schedule item is completed");
+        ScheduleItem updatedScheduleItem = testPutAndGetNote(originalScheduleItem.setDate(newDate).setStatus(newStatus));
+        assertEquals(newDate, updatedScheduleItem.getDate(), "Patched Schedule item date");
+        assertEquals(newStatus, updatedScheduleItem.getStatus(), "Patched Schedule item status");
+        assertTrue(updatedScheduleItem.isCompleted(), "Patched Schedule item is completed");
     }
 
     // ToDo:
@@ -260,15 +251,12 @@ public class RestTest extends DBTestBase {
     //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
 
     @SuppressWarnings("unchecked")
-    private <T extends NoteBase, D extends NoteBasePatchDTO<?>> T testPatchDeserializeAndGetNote(T note, D patchDTO) {
-        HttpResponse<String> patchResponse = sendRequest(new RequestBuilder(HttpMethod.PATCH,
-                NOTES_URL + note.getId()).body(patchDTO));
-        assertEquals(200, patchResponse.statusCode(), "HTTP response status for PATCH");
+    private <T extends NoteBase> T testPutAndGetNote(T note) {
+        HttpResponse<String> putResponse = sendRequest(new RequestBuilder(HttpMethod.PUT,
+                NOTES_URL + note.getId()).body(serializeToJson(note)));
+        assertEquals(200, putResponse.statusCode(), "HTTP response status for PUT");
         HttpResponse<String> getResponse = sendRequest(new RequestBuilder(HttpMethod.GET, NOTES_URL + note.getId()));
         assertEquals(200, getResponse.statusCode(), "HTTP response status for GET");
-        if (patchDTO.name != null) {
-            assertTrue(getResponse.body().contains(patchDTO.name), "Response body contains note name " + patchDTO.name);
-        }
         return deserializeFromJson(getResponse.body(), (Class<T>)note.getClass());
     }
 

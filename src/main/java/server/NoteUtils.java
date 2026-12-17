@@ -58,8 +58,10 @@ public class NoteUtils {
         // Avoids a lot of specialized annotations on class fields and getters/setters
         mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
         // For now I am ignoring null values and unknown properties for patch requests
+/*
         mapper.setDefaultPropertyInclusion(JsonInclude.Value.construct(
                 JsonInclude.Include.NON_NULL, JsonInclude.Include.NON_NULL));
+*/
         // This suggestion from PR review causes the readerForUpdating() call to fail
         // mapper.setDefaultSetterInfo(JsonSetter.Value.forValueNulls(Nulls.SKIP));
         mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);

@@ -1,6 +1,7 @@
 package server;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -27,10 +28,7 @@ public class NotesApp {
 
     public static Javalin initializeNotesApp() {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson().updateMapper(mapper -> {
-                NoteUtils.configureObjectMapper(mapper);
-                mapper.addMixIn(NoteBase.class, ServerNoteBaseMixin.class);
-            }));
+            config.jsonMapper(new JavalinJackson().updateMapper(NoteUtils::configureObjectMapper));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
@@ -48,10 +46,14 @@ public class NotesApp {
                         get(ctx -> {
                             ctx.json(getNoteFromDB(ctx));
                         });
-                        patch(ctx -> {
-                            NoteBase originalNote = getNoteFromDB(ctx);
-                            NoteBase updatedNote = updateNote(originalNote, ctx);
-                            ctx.json(updatedNote);
+                        put(ctx -> {
+                            Long pathId = ctx.pathParamAsClass("id", Long.class).get();
+                            NoteBase incomingNote = ctx.bodyAsClass(NoteBase.class);
+                            if (incomingNote.getId() == null || !incomingNote.getId().equals(pathId)) {
+                                throw new BadRequestResponse("Body ID (" + incomingNote.getId()
+                                        + ") does not match path ID (" + pathId + ")");
+                            }
+                            ctx.json(commitNoteToDB(incomingNote));
                         });
                         delete(ctx -> {
                             Long id = ctx.pathParamAsClass("id", Long.class).get();
@@ -82,24 +84,5 @@ public class NotesApp {
             throw new NotFoundResponse("Failed to find note with ID " + id);
         }
         return note;
-    }
-
-    // ToDo: Looks like the updates don't currently preserve Note position
-    public static <T extends NoteBase> T updateNote(T note, Context ctx) {
-        try {
-            ((JavalinJackson)ctx.jsonMapper()).getMapper().readerForUpdating(note).readValue(ctx.body());
-        } catch (Exception ex) {
-            throw new RuntimeException("Failed to update " + (note == null ? " null note" : "note " + note.getId())
-                    + " with JSON patch: " + ctx.body(), ex);
-        }
-        // ToDo: Log updated Note instead?
-        LOG.debug("JSON patch string: {}\nUpdated Note: {}", ctx.body(), note.toString());
-        return commitNoteToDB(note);
-    }
-
-    // ToDo: Why not move this to configureObjectMapper() in NoteUtils?
-    private abstract static class ServerNoteBaseMixin {
-        @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)
-        Long id;
     }
 }

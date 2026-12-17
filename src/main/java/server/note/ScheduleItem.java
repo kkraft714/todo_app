@@ -30,18 +30,18 @@ public class ScheduleItem extends Note {
 
     protected ScheduleItem() {}   // No-arg constructor required by Hibernate
 
-    // ToDo: Make setDate() and setStatus() fluent builder-type methods?
     public LocalDateTime getDate() { return date; }
     @JsonProperty("date")
-    public void setDate(LocalDateTime newDate) { this.date = newDate; }
-    public void setDate(String dateString) { this.date = convertToDate(dateString); }
+    public ScheduleItem setDate(LocalDateTime newDate) { this.date = newDate; return this; }
+    public ScheduleItem setDate(String dateString) { this.date = convertToDate(dateString); return this; }
     // ToDo: Add a version strictly for dates (that adds "00:00:00 a" at the end)?
     public static LocalDateTime convertToDate(String dateString) { return LocalDateTime.parse(dateString, dateFormat); }
 
     public CompletionStatus getStatus() { return status; }
-    public void setStatus(CompletionStatus newStatus) {
+    public ScheduleItem setStatus(CompletionStatus newStatus) {
         this.status = newStatus;
         this.setCompleted(this.status != CompletionStatus.UNFINISHED);
+        return this;
     }
 
     @Override

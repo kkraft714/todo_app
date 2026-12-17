@@ -46,6 +46,7 @@ public class NoteBase {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "categories", joinColumns = @JoinColumn(name = "note_id"))
     protected Set<Category> categories = new HashSet<>();
+    @Column(name = "date_created", updatable = false)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private final LocalDateTime dateCreated = LocalDateTime.now();
     private Boolean completed = false;
