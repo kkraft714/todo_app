@@ -238,7 +238,9 @@ public class NoteTestHelper extends HibernateUtil {
 
     public static User commitAndRetrieveTestUser(User user) {
         User savedUser = commitUserToDB(user);
-        return retrieveUserFromDB(savedUser);
+        User fetchedUser = retrieveUserFromDB(savedUser);
+        assertNotesAreInPositionOrder(fetchedUser.getNotes());
+        return fetchedUser;
     }
 
     public static List<NoteBase> createTestNotes(int noteCount) {

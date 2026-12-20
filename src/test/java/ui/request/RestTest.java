@@ -18,8 +18,17 @@ import static ui.request.HttpHelper.*;
 import static ui.request.ResponseHandler.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-// ToDo: Test POST Note with sub-links
-// ToDo: Add Contact POST test with Address, Phone, and, Email
+// ToDo:
+//  - Test updating child Note directly (by passing it's ID)
+//  - Test updating parent (i.e. moving a note)
+//  - Test updating a Link (update name, description, change broken to true)
+//  - Test that position field is preserved during update
+//  - Add Contact POST test with Address, Phone, and, Email
+//  - Test POST Note with sub-links
+//  - Add negative tests for 404 on GET/PATCH
+//  - Add negative tests for deleting a nonexistent ID (404) and a non-numeric ID (400)
+//  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
+
 // These tests mostly mimic the ones in DBSanityTest, but they invoke the DB calls via the REST API endpoints
 public class RestTest extends DBTestBase {
     private static final String SERVER_URL = "http://localhost:7000";
@@ -178,14 +187,30 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void patchNoteWithChild() {
+    public void updateNoteWithChildNote() {
         Note originalNote = testPostAndGetNote(getTestNote());
         Note updatedNote = testPutAndGetNote(originalNote.addChildNote(getSimpleNote()));
         assertEquals(1, updatedNote.getChildNotes().size(), "Number of child notes");
     }
 
     @Test
-    public void patchNoteWithLink() {
+    public void updateNoteWithSecondChildNote() {
+        Note originalNote = testPostAndGetNote(getTestNote().addChildNote(getSimpleNote()));
+        Note updatedNote = testPutAndGetNote(originalNote.addChildNote(getSimpleNote()));
+        assertEquals(2, updatedNote.getChildNotes().size(), "Number of child notes");
+    }
+
+    @Test
+    public void updateNoteWithGrandchildNote() {
+        Note originalNote = testPostAndGetNote(getTestNote().addChildNote(getTestNote()));
+        assertEquals(0, ((Note)originalNote.getChildNote(0)).getChildNotes().size(), "Number of grandchild notes");
+        ((Note)originalNote.getChildNotes().getFirst()).addChildNote(getSimpleNote());
+        Note updatedNote = testPutAndGetNote(originalNote);
+        assertEquals(1, ((Note)updatedNote.getChildNote(0)).getChildNotes().size(), "Number of grandchild notes");
+    }
+
+    @Test
+    public void updateNoteWithLink() {
         Note originalNote = testPostAndGetNote(getTestNote());
         Link newLink = getGoogleLink();
         Note updatedNote = testPutAndGetNote(originalNote.addLink(newLink));
@@ -193,7 +218,7 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void patchContact() {
+    public void updateContact() {
         Contact originalContact = testPostAndGetNote(getTestPerson());
         String newFirstName = "newFirst";
         String newLastName = "newLast";
@@ -218,7 +243,7 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void patchProduct() {
+    public void updateProduct() {
         Product originalProduct = testPostAndGetNote(getTestProduct());
         Category newCategory = Category.of("New type");
         Price newPrice = new Price(19.99);
@@ -230,7 +255,7 @@ public class RestTest extends DBTestBase {
     }
 
     @Test
-    public void patchScheduleItem() {
+    public void updateScheduleItem() {
         ScheduleItem originalScheduleItem = testPostAndGetNote(getTestScheduleItem());
         LocalDateTime newDate = ScheduleItem.convertToDate("1961-07-06 00:00:00 AM");
         ScheduleItem.CompletionStatus newStatus = ScheduleItem.CompletionStatus.CANCELED;
@@ -239,16 +264,6 @@ public class RestTest extends DBTestBase {
         assertEquals(newStatus, updatedScheduleItem.getStatus(), "Patched Schedule item status");
         assertTrue(updatedScheduleItem.isCompleted(), "Patched Schedule item is completed");
     }
-
-    // ToDo:
-    //  - Test adding a child to a Note with a child
-    //  - Test updating child Note directly (by passing it's ID)
-    //  - Test updating parent (i.e. moving a note)
-    //  - Test updating a Link (update name, description, change broken to true)
-    //  - Test that position field is preserved during update
-    //  - Add negative tests for 404 on GET/PATCH
-    //  - Add negative tests for deleting a nonexistent ID (404) and a non-numeric ID (400)
-    //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
 
     @SuppressWarnings("unchecked")
     private <T extends NoteBase> T testPutAndGetNote(T note) {
@@ -329,4 +344,16 @@ public class RestTest extends DBTestBase {
         sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL + note.getId()), expectedStatus(204));
         sendRequest(new RequestBuilder(HttpMethod.GET, NOTES_URL + note.getId()), expectedStatus(404));
     }
+
+    // ToDo: Position tests (need POST and PUT endpoints for adding and modifying users):
+    //  - addNoteAtTopOfList()
+    //  - addNoteAtBottomOfList()
+    //  - addNoteInMiddleOfList()
+    //  - moveNoteToTopOfList()
+    //  - moveNoteToBottomOfList()
+    //  - moveNoteToMiddleOfList()
+    //  - deleteNoteFromTopOfList()
+    //  - deleteNoteFromBottomOfList()
+    //  - deleteNoteFromMiddleOfList()
+    //  - deleteNoteThatHasAlreadyBeenDeleted()
 }
