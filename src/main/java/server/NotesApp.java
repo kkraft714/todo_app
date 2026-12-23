@@ -1,6 +1,5 @@
 package server;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -37,8 +36,14 @@ public class NotesApp {
                 path("/api/notes", () -> {
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
-                        NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
-                        // ToDo: Do I need some kind of error-checking here?
+                        NoteBase newNote = ctx.bodyAsClass(NoteBase.class);
+                        // ToDo: Do I need more error-checking here?
+                        if (newNote.getId() != null) {
+                            throw new BadRequestResponse("Can't use POST call on an existing Note (ID "
+                                    + newNote.getId() + ")");
+                        }
+                        NoteBase savedNote = commitNoteToDB(newNote);
+                        // System.out.println("ctx.path() = " + ctx.path());
                         ctx.header("Location", ctx.path() + savedNote.getId());
                         ctx.status(201).json(savedNote);
                     });

@@ -20,11 +20,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // ToDo:
 //  - Test updating child Note directly (by passing it's ID)
+//    - Per AI this will detach it from its parent
 //  - Test updating parent (i.e. moving a note)
 //  - Test updating a Link (update name, description, change broken to true)
-//  - Test that position field is preserved during update
+//  - Test updating values to null or empty
 //  - Add Contact POST test with Address, Phone, and, Email
 //  - Test POST Note with sub-links
+//  - Test POST on an existing note (should fail)
+//  - Test PUT with a missing ID
+//  - Test PUT with an invalid ID
 //  - Add negative tests for 404 on GET/PATCH
 //  - Add negative tests for deleting a nonexistent ID (404) and a non-numeric ID (400)
 //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
@@ -335,7 +339,7 @@ public class RestTest extends DBTestBase {
     public void deleteNoteThatIsNotInDB() {
         NoteBase fetchedNote = commitNoteToDB(getSimpleNote());
         removeNoteFromDB(fetchedNote);
-        sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL), expectedStatus(404));
+        sendRequest(new RequestBuilder(HttpMethod.DELETE, NOTES_URL+ fetchedNote.getId()), expectedStatus(404));
     }
 
     private <T extends NoteBase> void testDeleteNote(T note) {

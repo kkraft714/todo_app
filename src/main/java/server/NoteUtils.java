@@ -56,8 +56,8 @@ public class NoteUtils {
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         // Avoids a lot of specialized annotations on class fields and getters/setters
         mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
-        // This suggestion from PR review causes the readerForUpdating() call to fail
-        // mapper.setDefaultSetterInfo(JsonSetter.Value.forValueNulls(Nulls.SKIP));
+        // Per PR review this fixes an issue with a missing price being set to $0.0
+        mapper.setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL);
         mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         // ToDo: Move DeserializationProblemHandler to a separate method?
         mapper.addHandler(new DeserializationProblemHandler() {
