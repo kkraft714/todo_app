@@ -7,10 +7,8 @@ import java.time.Duration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import server.note.NoteBase;
-import ui.request.dto.NoteBasePatchDTO;
 
 import static server.NoteUtils.*;
-import static server.database.HibernateUtil.commitNoteToDB;
 
 // ToDo: Note sure what to call this (ApiHelper? HttpUtil? RequestUtil?)
 public class HttpHelper {
@@ -81,25 +79,6 @@ public class HttpHelper {
     public static HttpResponse<String> sendRequest(RequestBuilder builder) { return sendRequest(builder, null); }
 
     public static ObjectMapper getObjectMapperWithTimeModule() { return configureObjectMapper(new ObjectMapper()); }
-
-    // ToDo: Looks like the updates don't currently preserve Note position
-    public static <T extends NoteBase> void patchNote(T note, String jsonPatch) {
-        try {
-            mapper.readerForUpdating(note).readValue(jsonPatch);
-        } catch (Exception ex) {
-            throw new RuntimeException("Failed to update " + (note == null ? " null note" : "note " + note.getId())
-                    + " with JSON patch: " + jsonPatch, ex);
-        }
-
-    }
-
-    public static <T extends NoteBasePatchDTO<?>> String serializePatchDTO(T patchDTO) {
-        try {
-            return mapper.writeValueAsString(patchDTO);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to serialize patch DTO to JSON: " + patchDTO.toString(), e);
-        }
-    }
 
     public static <T extends NoteBase> String serializeToJson(T note) {
         try {

@@ -3,15 +3,12 @@ package server;
 import server.categories.Category;
 import server.categories.MediaType;
 import server.database.HibernateUtil;
-import server.element.Address;
-import server.element.Phone;
 import server.note.*;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static server.note.Contact.*;
 
 public class NoteTestHelper extends HibernateUtil {
     private static final Random rand = new Random();
@@ -19,6 +16,12 @@ public class NoteTestHelper extends HibernateUtil {
     // ======================== Note Test Helper Methods ======================
     // ToDo: Will static variables work if the tests are run in parallel?
     public static void initializeTestTransactionManager() { initializeTransactionManager(true); }
+    public static void closeTestTransactionManager() {
+        if (trxMgr != null) {
+            trxMgr.closeSessionFactory();
+        }
+        trxMgr = null;   // Free up test connection pools
+    }
 
     public static void resetTestDB() {
         trxMgr.runTransaction(session -> { session.getSessionFactory().getSchemaManager().truncateMappedObjects(); });
@@ -45,47 +48,28 @@ public class NoteTestHelper extends HibernateUtil {
     }
 
     // ToDo: Create test API that can add a specified list of Element types?
-    private static final int numberOfElementTypes = 5;
-    private static int contactCount = 0, songCount = 0, linkCount = 0, eventCount = 0, noteCount = 0;
-
-    // ToDo: Make sure all Note-type objects are covered
-    // ToDo: Rename to getRandomNoteType()?
+    public static final int numberOfChildElementTypes = 6;
+    // Note that Links are stored in a separate "links" list
+    // ToDo: Rename to getRandomChildNoteType()?
     public static NoteBase getRandomNoteElement() {
-        int elementTypeIndex = rand.nextInt(numberOfElementTypes);
+        int elementTypeIndex = rand.nextInt(numberOfChildElementTypes);
         return switch (elementTypeIndex) {
-            case 0 -> {
-                contactCount++;
-                yield newPerson("First", "Contact" + contactCount).addPhoneNumber("345-5679", Phone.PhoneType.WORK)
-                        .addAddress(new Address().setAddress1("222 2nd St.").setCity("Menlo Park"));
-            }
-            case 1 -> {
-                songCount++;
-                Entity owner = new Entity("The Who", null, Entity.EntityType.ARTIST);
-                yield new Product("Who Song #" + songCount).setOwner(owner)
-                        .setType(Category.of(MediaType.SONG)).setPrice(5.99);
-            }
-            case 2 -> {
-                linkCount++;
-                yield new Link("Web Site #" + linkCount, "http://website" + linkCount + ".com");
-            }
-            case 3 -> {
-                eventCount++;
-                yield new ScheduleItem("Event #" + eventCount, null, "2020-07-03 00:00:00 AM");
-            }
-            case 4 -> {
-                noteCount++;
-                yield new Note("Note #" + noteCount);
-            }
+            case 0 -> getSimpleNote();
+            case 1 -> getTestNote();
+            case 2 -> getTestPerson();
+            case 3 -> getTestArtist();
+            case 4 -> getTestScheduleItem();
+            case 5 -> getTestProduct();
             default -> throw new RuntimeException("Illegal note element index: " + elementTypeIndex
-                    + " (maximum is " + (numberOfElementTypes - 1) + ")");
+                    + " (maximum is " + (numberOfChildElementTypes - 1) + ")");
         };
     }
 
-    protected static Note createGenericTestNoteWithRandomElements(int numberOfElements) {
-        return createGenericTestNoteWithRandomElements(null, numberOfElements);
+    protected static Note createGenericTestNoteWithRandomChildElements(int numberOfElements) {
+        return createGenericTestNoteWithRandomChildElements(null, numberOfElements);
     }
 
-    protected static Note createGenericTestNoteWithRandomElements(String baseName, int numberOfElements) {
+    protected static Note createGenericTestNoteWithRandomChildElements(String baseName, int numberOfElements) {
         Note testNote = createGenericTestNote(baseName);
         for (int i = 0; i < numberOfElements; i++) {
             testNote.addChildNote(getRandomNoteElement());
@@ -232,7 +216,9 @@ public class NoteTestHelper extends HibernateUtil {
 
     public static User commitAndRetrieveTestUser(User user) {
         User savedUser = commitUserToDB(user);
-        return retrieveUserFromDB(savedUser);
+        User fetchedUser = retrieveUserFromDB(savedUser);
+        assertNotesAreInPositionOrder(fetchedUser.getNotes());
+        return fetchedUser;
     }
 
     public static List<NoteBase> createTestNotes(int noteCount) {

@@ -1,6 +1,6 @@
 package server;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -11,7 +11,6 @@ import io.javalin.json.JavalinJackson;
 
 import static server.NoteUtils.LOG;
 import static server.database.HibernateUtil.*;
-import static ui.request.HttpHelper.patchNote;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
 // ToDo: Convert this class to be the application entry point
@@ -28,36 +27,50 @@ public class NotesApp {
 
     public static Javalin initializeNotesApp() {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson().updateMapper(mapper -> {
-                NoteUtils.configureObjectMapper(mapper);
-                mapper.addMixIn(NoteBase.class, ServerNoteBaseMixin.class);
-            }));
+            config.jsonMapper(new JavalinJackson().updateMapper(NoteUtils::configureObjectMapper));
             // Port 7000 is for the Java backend server, while port 3000 is for UI frontend testing
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(it -> it.allowHost("http://localhost:3000")); // For UI development
             });
             config.routes.apiBuilder(() -> {
                 path("/api/notes", () -> {
-                    // ToDo: Does this return a 200 response by default?
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
-                        NoteBase savedNote = commitNoteToDB(ctx.bodyAsClass(NoteBase.class));
-                        // ToDo: Do I need some kind of error-checking here?
-                        ctx.header("Location", ctx.path() + "/" + savedNote.getId());
+                        NoteBase newNote = ctx.bodyAsClass(NoteBase.class);
+                        // ToDo: Do I need additional error-checking here?
+                        if (newNote.getId() != null) {
+                            throw new BadRequestResponse("Can't use POST call on an existing Note (ID "
+                                    + newNote.getId() + ")");
+                        }
+                        NoteBase savedNote = commitNoteToDB(newNote);
+                        ctx.header("Location", "/api/notes/" + savedNote.getId());
                         ctx.status(201).json(savedNote);
                     });
                     path("/{id}", () -> {
                         get(ctx -> {
                             ctx.json(getNoteFromDB(ctx));
                         });
-                        patch(ctx -> {
-                            NoteBase originalNote = getNoteFromDB(ctx);
-                            NoteBase updatedNote = updateNote(originalNote, ctx.body());
-                            ctx.json(updatedNote);
+                        put(ctx -> {
+                            Long pathId = ctx.pathParamAsClass("id", Long.class).get();
+                            NoteBase incomingNote = ctx.bodyAsClass(NoteBase.class);
+                            NoteBase existingNote = getNoteFromDB(ctx);
+                            if (incomingNote.getId() == null || !incomingNote.getId().equals(pathId)) {
+                                throw new BadRequestResponse("Body ID (" + incomingNote.getId()
+                                        + ") does not match path ID (" + pathId + ")");
+                            }
+                            if (existingNote.getParent() != null) {
+                                throw new BadRequestResponse("Unable to update child note #" + incomingNote.getId()
+                                        + ". Must update notes at the top parent level");
+                            }
+                            ctx.json(commitNoteToDB(incomingNote));
                         });
                         delete(ctx -> {
                             Long id = ctx.pathParamAsClass("id", Long.class).get();
-                            removeNoteByID(id);
+                            try {
+                                removeNoteByID(id);
+                            } catch (IllegalArgumentException ex) {
+                                throw new NotFoundResponse(ex.getMessage());
+                            }
                             ctx.status(HttpStatus.NO_CONTENT);
                         });
                     });
@@ -80,17 +93,5 @@ public class NotesApp {
             throw new NotFoundResponse("Failed to find note with ID " + id);
         }
         return note;
-    }
-
-    public static <T extends NoteBase> T updateNote(T note, String jsonPatch) {
-        patchNote(note, jsonPatch);
-        // ToDo: Log updated Note instead?
-        LOG.debug("JSON patch string: {}\nUpdated Note: {}", jsonPatch, note.toString());
-        return commitNoteToDB(note);
-    }
-
-    private abstract static class ServerNoteBaseMixin {
-        @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)
-        Long id;
     }
 }

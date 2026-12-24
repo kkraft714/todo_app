@@ -49,6 +49,7 @@ public class Product extends Note {
     public Product setType(MediaType type) { setType(Category.of(type)); return this; }
     public Price getPrice() { return productPrice; }
     public Product setPrice(Price productPrice) { this.productPrice = productPrice; return this; }
+    @JsonIgnore
     public Product setPrice(double price) { this.productPrice = new Price(price); return this; }
 
 /*

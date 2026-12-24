@@ -1,6 +1,7 @@
 package server.database;
 
 import org.junit.jupiter.api.*;
+import server.NoteTestHelper;
 import server.categories.Category;
 import server.element.*;
 import server.note.Entity;
@@ -31,4 +32,7 @@ public class DBTestBase {
 
     @AfterEach
     public void testCleanup() { resetNoteNumber(); }
+
+    @AfterAll
+    public static void closeTestTransactionManager() { NoteTestHelper.closeTestTransactionManager(); }
 }

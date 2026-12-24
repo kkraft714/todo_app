@@ -38,6 +38,7 @@ public class Note extends NoteBase {
     // ToDo: Add version that takes Note instead of index?
     public NoteBase getChildNote(int index) { return childNotes.get(index); }
     public Note addChildNote(NoteBase childNote, int index) {
+        if (childNote instanceof Link l) { return addLink(l); }    // Insert Link types in links with no parent
         insertNote(childNote, index, childNotes);
         childNote.setParent(this);   // Must be called AFTER insertNote() (which sets parent == null by default)!
         return this;

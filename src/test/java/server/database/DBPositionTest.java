@@ -33,6 +33,7 @@ public class DBPositionTest extends DBTestBase {
         assertEquals(20000.0, testUser.getNotes().getLast().getPosition(), 0.0001, "Note position");
     }
 
+    // Note that commitAndRetrieveTestUser() also verifies Note positions
     @Test
     public void addNoteAtTopOfList() {
         User testBedUser = createFiveNoteTestBed();
@@ -66,6 +67,7 @@ public class DBPositionTest extends DBTestBase {
         assertEquals(newNotePosition, testBedUser.getNotes().get(2).getPosition(), "Position of 3rd Note");
     }
 
+    // Note that addNote() calls insertNote() which automatically handles the MOVE case
     @Test
     public void moveNoteToTopOfList() {
         User testBedUser = createFiveNoteTestBed();
@@ -73,6 +75,7 @@ public class DBPositionTest extends DBTestBase {
         testBedUser.addNote(noteToMove, 0);
         testBedUser = commitAndRetrieveTestUser(testBedUser);
         assertEquals(noteToMove, testBedUser.getNotes().getFirst(), "First Note in list");
+        assertEquals(5, testBedUser.getNotes().size(), "Size of list after moving a Note");
     }
 
     @Test
@@ -82,6 +85,7 @@ public class DBPositionTest extends DBTestBase {
         testBedUser.addNote(noteToMove, 5);
         testBedUser = commitAndRetrieveTestUser(testBedUser);
         assertEquals(noteToMove, testBedUser.getNotes().getLast(), "Last Note in list");
+        assertEquals(5, testBedUser.getNotes().size(), "Size of list after moving a Note");
     }
 
     @Test
@@ -96,14 +100,7 @@ public class DBPositionTest extends DBTestBase {
         assertEquals(noteAbove, testBedUser.getNotes().get(1), "2nd Note in list");
         assertEquals(noteToMove, testBedUser.getNotes().get(2), "3rd Note in list");
         assertEquals(noteBelow, testBedUser.getNotes().get(3), "4th Note in list");
-    }
-
-    @Test
-    public void userNotesAreRetrievedFromDBInPositionOrder() {
-        // Skip the automated User position handling here
-        createFiveLinkTestBedOutOfPositionOrder().forEach(link -> testUser.getNotes().add(link));
-        testUser = commitAndRetrieveTestUser(testUser);
-        assertNotesAreInPositionOrder(testUser.getNotes());
+        assertEquals(5, testBedUser.getNotes().size(), "Size of list after moving a Note");
     }
 
     @Test
@@ -128,6 +125,21 @@ public class DBPositionTest extends DBTestBase {
         testNote = commitAndRetrieveTestNote(testNote);
         assertNotesAreInPositionOrder(testNote.getLinks());
     }
-    // ToDo: Tests:
-    //  - Test deletion as well?
+
+    @Test
+    public void deleteNoteFromTopOfList() { runDeleteTestOnFiveNoteList(0); }
+
+    @Test
+    public void deleteNoteFromBottomOfList() { runDeleteTestOnFiveNoteList(4); }
+
+    @Test
+    public void deleteNoteFromMiddleOfList() { runDeleteTestOnFiveNoteList(2); }
+
+    private void runDeleteTestOnFiveNoteList(int noteIndex) {
+        User testBedUser = createFiveNoteTestBed();
+        NoteBase removedNote = testBedUser.removeNote(noteIndex);
+        testBedUser = commitAndRetrieveTestUser(testBedUser);
+        assertEquals(4, testBedUser.getNotes().size(), "Number of notes for User");
+        assertFalse(testBedUser.getNotes().contains(removedNote), "Deleted Note still in list");
+    }
 }

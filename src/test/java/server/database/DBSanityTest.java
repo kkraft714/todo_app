@@ -92,19 +92,20 @@ public class DBSanityTest extends DBTestBase {
         newNote.addChildNote(getTestBusiness());
         newNote.addChildNote(getTestProduct());   // Note that Product here includes an owner Entity type
         newNote.addChildNote(getTestArtist());
-        newNote.addChildNote(getGoogleLink());
+        // ToDo: Note that Link types are now routed to the links list (create a separate test))
+        // newNote.addChildNote(getGoogleLink());
         newNote.addChildNote(getTestScheduleItem());
         List<? extends NoteBase> children = commitNoteToDB(newNote).getChildNotes();
         // ToDo: Do a direct List compare here?
         assertEquals(newNote.getChildNotes().size(), children.size(), "Number of child notes");
         List<Class<? extends NoteBase>> childTypes = List.of(NoteBase.class, Note.class, Contact.class,
-                Contact.class, Product.class, Entity.class, Link.class, ScheduleItem.class);
+                Contact.class, Product.class, Entity.class, ScheduleItem.class);
         for (int i = 0; i < childTypes.size(); i++) {
             assertEquals(childTypes.get(i), children.get(i).getClass(), "Type for child #" + (i + 1));
         }
         // ToDo: Write separate test(s) for retrieveAllNotesFromDB()?
         // Note that Product includes an owner Entity type, thus adding an extra Note to the total
-        assertEquals(10, retrieveAllNotesFromDB().size(), "Total number of Notes in DB");
+        assertEquals(9, retrieveAllNotesFromDB().size(), "Total number of Notes in DB");
     }
 
     @Test
@@ -366,7 +367,7 @@ public class DBSanityTest extends DBTestBase {
         assertEquals(0, findMatchingNotesInDB(criteria).size(), "Number of Notes containing " + testCategories);
     }
 
-    @Test()
+    @Test
     public void removeNoteThatIsNotInDB() {
         assertThrows(IllegalArgumentException.class, () -> removeNoteFromDB(getTestNote()));
     }

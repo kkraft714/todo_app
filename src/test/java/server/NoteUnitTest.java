@@ -4,6 +4,7 @@ import server.element.*;
 import server.note.*;
 import server.categories.*;
 import java.net.MalformedURLException;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import static server.NoteTestHelper.*;
@@ -15,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 // Todo: Add to a unit test suite?
 public class NoteUnitTest {
     // ToDo: MP: Why are these test objects static?
-    private static final int defaultElementCount = 5;
     private static Note noteWithRandomElements;
     private static Note emptyTestNote;
     private static Note subNote1;
@@ -23,9 +23,9 @@ public class NoteUnitTest {
     private static final Entity artist = new Entity("Grand Funk", null, Entity.EntityType.ARTIST);
 
     @BeforeAll
-    public static void setUpTests() throws MalformedURLException {
+    public static void setUpTests() {
         emptyTestNote = createGenericTestNote();
-        noteWithRandomElements = createGenericTestNoteWithRandomElements(defaultElementCount);
+        noteWithRandomElements = createGenericTestNoteWithRandomChildElements(numberOfChildElementTypes);
         subNote1 = createGenericTestNote("Test sub-note");
         subNote1.addChildNote(new Product("I'm Your Captain", null, artist).setType(Category.of(MediaType.SONG)));
         subNote2 = createGenericTestNote("Test sub-note");
@@ -35,11 +35,12 @@ public class NoteUnitTest {
     @AfterEach
     public void testCleanup() {
         clearChildNotes(emptyTestNote);
-        noteWithRandomElements = createGenericTestNoteWithRandomElements(defaultElementCount);
+        noteWithRandomElements = createGenericTestNoteWithRandomChildElements(numberOfChildElementTypes);
     }
 
     // ToDo: Add a simple test for just one Note?
     // ToDo: Add test for each Note type
+    // ToDo: Add test for adding Link children (should go to links List, not childNotes)
 
     // ToDo: Combine null/empty name tests
     @Test
@@ -98,25 +99,27 @@ public class NoteUnitTest {
 
     @Test
     // ToDo: Need separate tests for ordering
-    public void createNoteWithEachElementTypeAndVerifyResult() throws MalformedURLException {
+    public void createNoteWithEachChildElementTypeAndVerifyResult() {
+        emptyTestNote.addChildNote(getSimpleNote());
+        emptyTestNote.addChildNote(new Note("Note1"));
         emptyTestNote.addChildNote(newPerson("First1", "Last1").addPhoneNumber("234-5678", Phone.PhoneType.MOBILE)
                 .addAddress(new Address().setAddress1("123 4th St.").setCity("Menlo Park")));
         emptyTestNote.addChildNote(new Product("Blind Alley", null,
                 new Entity("Fanny", null, Entity.EntityType.ARTIST)).setType(Category.of(MediaType.SONG)));
-        // emptyTestNote.addElement(new Price(5.00));
-        emptyTestNote.addChildNote(new Link("Google", "http://google.com"));
         emptyTestNote.addChildNote(new ScheduleItem("Deadline", null, "2020-06-12 00:00:00 AM"));
-        emptyTestNote.addChildNote(new Note("Note1"));
-        assertEquals(5, emptyTestNote.getChildNotes().size(), "Number of child notes added");
+        emptyTestNote.addChildNote(getTestArtist());
+        List<Class<? extends NoteBase>> noteTypes = List.of(NoteBase.class, Note.class, Contact.class,
+                Product.class, ScheduleItem.class, Entity.class);
+        assertEquals(noteTypes.size(), emptyTestNote.getChildNotes().size(), "Number of child notes added");
 
         // System.out.println(emptyTestNote);
         // ToDo: Use fluent assertions (no need for Hamcrest matchers)?
         // assertThat("Expected Contact type at position 0", testNote.getElement(0));
         // ToDo: Rethink the the search tests (the ordering of the child-notes is less important now)
         // ToDo: MP points out that this implicitly tests the items ORDER as well (have separate tests for that)
-        String[] noteTypes = new String[] {"Contact", "Product", "Link", "ScheduleItem", "Note"};
+        // String[] noteTypes = new String[] {"Contact", "Product", "Link", "ScheduleItem", "Note"};
         for (int i = 0; i < emptyTestNote.getChildNotes().size(); i++) {
-            assertEquals(noteTypes[i], emptyTestNote.getChildNotes().get(i).getClass().getSimpleName(),
+            assertEquals(noteTypes.get(i), emptyTestNote.getChildNotes().get(i).getClass(),
                     "Expected type at position " + i);
         }
         clearChildNotes(emptyTestNote);
@@ -143,7 +146,8 @@ public class NoteUnitTest {
     // ToDo: MP suggests callingClearRemovesAllElements() (i.e. we're testing the clear/delete function)
     public void removeAllElements() {
         // System.out.println(noteWithRandomElements);
-        assertEquals(defaultElementCount, noteWithRandomElements.getChildNotes().size(), "Number of Note elements");
+        assertEquals(numberOfChildElementTypes, noteWithRandomElements.getChildNotes().size(),
+                "Number of Note child elements");
         clearChildNotes(noteWithRandomElements);
         assertEquals(0, noteWithRandomElements.getChildNotes().size(), "Number of Note elements");
     }
@@ -155,8 +159,8 @@ public class NoteUnitTest {
         // This test has randomly failed here:
         assertFalse(noteWithRandomElements.getChildNotes().contains(note),
                 "Note contains element '" + note.getName() + "'");
-        assertEquals(defaultElementCount - 1, noteWithRandomElements.getChildNotes().size(),
-                "Number of note elements after deletion");
+        assertEquals(numberOfChildElementTypes - 1, noteWithRandomElements.getChildNotes().size(),
+                "Number of note child elements after deletion");
     }
 
     // ToDo: Validate elementLocator after add and remove (make it protected?)
@@ -166,7 +170,8 @@ public class NoteUnitTest {
         NoteBase testNoteElement = NoteTestHelper.getRandomNoteElement();
         int elementIndex = 3;
         noteWithRandomElements.addChildNote(testNoteElement, elementIndex);
-        assertEquals(defaultElementCount + 1, noteWithRandomElements.getChildNotes().size(), "Number of Note elements");
+        assertEquals(numberOfChildElementTypes + 1, noteWithRandomElements.getChildNotes().size(),
+                "Number of Note child elements");
         assertSame(testNoteElement, noteWithRandomElements.getChildNotes().get(elementIndex),
                 "Expected note element '" + testNoteElement.getName() + "' at index " + elementIndex);
     }

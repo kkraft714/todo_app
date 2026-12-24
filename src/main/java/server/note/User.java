@@ -10,6 +10,7 @@ import static server.NoteUtils.insertNote;
 // ToDo: Should this move out of the note package under the server package?
 @jakarta.persistence.Entity    // Import includes full path due to conflict with the Entity class
 @Table(name = "note_user")     // "user" is a reserved word in PostgreSQL
+// ToDo: Rename NoteUser?
 public class User {
     @Id
     @GeneratedValue
@@ -34,6 +35,6 @@ public class User {
     public void addNote(NoteBase note, int index) { insertNote(note, index, notes); }
     // ToDo: Should I add notes at the start or the end of the list by default?
     public void addNoteAtEndOfList(NoteBase note) { addNote(note, notes.size()); }
-
-    // ToDo: Need removeNote()
+    public boolean removeNote(NoteBase note) { return notes.remove(note); }
+    public NoteBase removeNote(int noteIndex) { return notes.remove(noteIndex); }
 }

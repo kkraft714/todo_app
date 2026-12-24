@@ -18,10 +18,9 @@ public class NoteUtils {
     // ToDo: Move these to a UI-specific utility class?
     public static <T extends NoteBase> void insertNote(T note, int index, List<T> notes) {
         // ToDo: Check for valid index?
-        if (notes.remove(note) && index > notes.size()) { index = notes.size(); }   // Handle MOVE case
+        if (notes.remove(note) && index > notes.size()) { index = notes.size(); }  // If note exists handle MOVE case
         note.setPosition(calculateNewPosition(notes, index));
-        // ToDo: Switch to debug after I figure out how to turn it on and off easily
-        LOG.info("Set position for Note '{}' to {}", note.getName(), note.getPosition());
+        LOG.debug("Set position for Note '{}' to {}", note.getName(), note.getPosition());
         note.setParent(null);   // This is kind of a cheesy hack which must be overridden in addChildNote()
         notes.add(index, note);
     }
@@ -57,11 +56,8 @@ public class NoteUtils {
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         // Avoids a lot of specialized annotations on class fields and getters/setters
         mapper.setVisibility(PropertyAccessor.FIELD, JsonAutoDetect.Visibility.ANY);
-        // For now I am ignoring null values and unknown properties for patch requests
-        mapper.setDefaultPropertyInclusion(JsonInclude.Value.construct(
-                JsonInclude.Include.NON_NULL, JsonInclude.Include.NON_NULL));
-        // This suggestion from PR review causes the readerForUpdating() call to fail
-        // mapper.setDefaultSetterInfo(JsonSetter.Value.forValueNulls(Nulls.SKIP));
+        // Per PR review this fixes an issue with a missing price being set to $0.0
+        mapper.setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL);
         mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         // ToDo: Move DeserializationProblemHandler to a separate method?
         mapper.addHandler(new DeserializationProblemHandler() {

@@ -35,4 +35,10 @@ public class TransactionManager {
             throw th;
         }
     }
+
+    public void closeSessionFactory() {
+        if (!sessionFactory.isClosed()) {
+            sessionFactory.close();
+        }
+    }
 }
