@@ -1,5 +1,6 @@
 package ui.request;
 
+import io.javalin.http.BadRequestResponse;
 import server.SearchCriteria;
 import server.categories.Category;
 import server.database.DBTestBase;
@@ -19,8 +20,6 @@ import static ui.request.ResponseHandler.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 // ToDo:
-//  - Test updating child Note directly (by passing it's ID)
-//    - Per AI this will detach it from its parent
 //  - Test updating parent (i.e. moving a note)
 //  - Test updating a Link (update name, description, change broken to true)
 //  - Test updating values to null or empty
@@ -29,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 //  - Test POST on an existing note (should fail)
 //  - Test PUT with a missing ID
 //  - Test PUT with an invalid ID
-//  - Add negative tests for 404 on GET/PATCH
+//  - Add negative tests for 404 on GET/PUT
 //  - Add negative tests for deleting a nonexistent ID (404) and a non-numeric ID (400)
 //  - Test deleting an Entity/Contact referenced as Product.owner (should fail due to FK constraint error (500))
 
@@ -123,6 +122,7 @@ public class RestTest extends DBTestBase {
         Note fetchedNote = testPostAndGetNote(testNote);
         assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
         assertEquals(childNoteName, fetchedNote.getChildNote(0).getName(), "Child note name");
+        assertEquals(fetchedNote, fetchedNote.getChildNote(0).getParent(), "Parent of child note");
     }
 
     @Test
@@ -134,6 +134,8 @@ public class RestTest extends DBTestBase {
         assertEquals(1, fetchedNote.getChildNotes().size(), "Number of child notes");
         Note childNote = (Note)fetchedNote.getChildNote(0);
         assertEquals(1, childNote.getChildNotes().size(), "Number of grandchild notes");
+        assertEquals(fetchedNote, childNote.getParent(), "Parent of child note");
+        assertEquals(childNote, childNote.getChildNote(0).getParent(), "Parent of grandchild note");
     }
 
     @Test
@@ -213,6 +215,16 @@ public class RestTest extends DBTestBase {
         assertEquals(1, ((Note)updatedNote.getChildNote(0)).getChildNotes().size(), "Number of grandchild notes");
     }
 
+    // ToDo: Can I enforce/validate these requirements at the request level (e.g. validateRequest())?
+    @Test
+    public void updateChildNoteDirectly() {
+        Note originalNote = testPostAndGetNote(getTestNote().addChildNote(getTestNote()));
+        NoteBase childNote = originalNote.getChildNotes().getFirst();
+        childNote.setName("Updated child note");
+        sendRequest(new RequestBuilder(HttpMethod.PUT, NOTES_URL + childNote.getId())
+                        .body(serializeToJson(childNote)), expectedStatus(400));
+    }
+
     @Test
     public void updateNoteWithLink() {
         Note originalNote = testPostAndGetNote(getTestNote());
@@ -267,6 +279,15 @@ public class RestTest extends DBTestBase {
         assertEquals(newDate, updatedScheduleItem.getDate(), "Patched Schedule item date");
         assertEquals(newStatus, updatedScheduleItem.getStatus(), "Patched Schedule item status");
         assertTrue(updatedScheduleItem.isCompleted(), "Patched Schedule item is completed");
+    }
+
+    @Test
+    public void updateScheduleItemMarkCompleted() {
+        ScheduleItem originalScheduleItem = testPostAndGetNote(getTestScheduleItem());
+        ScheduleItem updatedScheduleItem = testPutAndGetNote(originalScheduleItem.markCompleted());
+        assertTrue(updatedScheduleItem.isCompleted(), "ScheduleItem is completed");
+        assertEquals(ScheduleItem.CompletionStatus.COMPLETED, updatedScheduleItem.getStatus(),
+                "Updated ScheduleItem status");
     }
 
     @SuppressWarnings("unchecked")

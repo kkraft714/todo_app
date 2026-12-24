@@ -36,7 +36,6 @@ public class NoteUnitTest {
     public void testCleanup() {
         clearChildNotes(emptyTestNote);
         noteWithRandomElements = createGenericTestNoteWithRandomChildElements(numberOfChildElementTypes);
-        noteWithRandomElements = createGenericTestNoteWithRandomChildElements(numberOfChildElementTypes);
     }
 
     // ToDo: Add a simple test for just one Note?

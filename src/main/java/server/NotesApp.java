@@ -37,14 +37,13 @@ public class NotesApp {
                     post(ctx -> {
                         LOG.debug("Raw Request Body:\n{}", ctx.body());
                         NoteBase newNote = ctx.bodyAsClass(NoteBase.class);
-                        // ToDo: Do I need more error-checking here?
+                        // ToDo: Do I need additional error-checking here?
                         if (newNote.getId() != null) {
                             throw new BadRequestResponse("Can't use POST call on an existing Note (ID "
                                     + newNote.getId() + ")");
                         }
                         NoteBase savedNote = commitNoteToDB(newNote);
-                        // System.out.println("ctx.path() = " + ctx.path());
-                        ctx.header("Location", ctx.path() + savedNote.getId());
+                        ctx.header("Location", "/api/notes/" + savedNote.getId());
                         ctx.status(201).json(savedNote);
                     });
                     path("/{id}", () -> {
@@ -54,9 +53,14 @@ public class NotesApp {
                         put(ctx -> {
                             Long pathId = ctx.pathParamAsClass("id", Long.class).get();
                             NoteBase incomingNote = ctx.bodyAsClass(NoteBase.class);
+                            NoteBase existingNote = getNoteFromDB(ctx);
                             if (incomingNote.getId() == null || !incomingNote.getId().equals(pathId)) {
                                 throw new BadRequestResponse("Body ID (" + incomingNote.getId()
                                         + ") does not match path ID (" + pathId + ")");
+                            }
+                            if (existingNote.getParent() != null) {
+                                throw new BadRequestResponse("Unable to update child note #" + incomingNote.getId()
+                                        + ". Must update notes at the top parent level");
                             }
                             ctx.json(commitNoteToDB(incomingNote));
                         });

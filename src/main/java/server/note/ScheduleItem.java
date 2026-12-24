@@ -43,6 +43,8 @@ public class ScheduleItem extends Note {
         this.setCompleted(this.status != CompletionStatus.UNFINISHED);
         return this;
     }
+    @Override
+    public ScheduleItem markCompleted() { setStatus(CompletionStatus.COMPLETED); return this; }
 
     @Override
     public String toString() {
